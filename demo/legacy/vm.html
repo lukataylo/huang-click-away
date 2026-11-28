@@ -1,0 +1,58 @@
+<!doctype html><html><head><meta charset="utf-8"><title>WinXP-Finance (VM) — LedgerMaster 2003</title><style>
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;font:11px Tahoma,"MS Sans Serif",Verdana,sans-serif;color:#000;background:#1b1b1f;display:flex;flex-direction:column;-webkit-font-smoothing:none}
+.vmbar{background:#2c2c31;color:#d6d6dc;font:12px -apple-system,sans-serif;padding:6px 12px;display:flex;gap:14px;align-items:center;border-bottom:1px solid #000}
+.vmbar b{color:#fff}.vmbar .dot{width:8px;height:8px;border-radius:50%;background:#3ddc84;display:inline-block;margin-right:5px}.vmbar span.r{margin-left:auto;opacity:.7}
+.desk{flex:1;position:relative;background:#3a6ea5;overflow:hidden}
+.icon{position:absolute;left:14px;width:70px;text-align:center;color:#fff;text-shadow:1px 1px 1px #000}.icon i{display:block;width:32px;height:32px;margin:0 auto 4px;border:1px solid #fff8;background:#c0c0c0}
+.win{position:absolute;left:96px;top:14px;right:16px;bottom:44px;background:#d4d0c8;border:2px solid;border-color:#fff #404040 #404040 #fff;box-shadow:1px 1px 0 #000;display:flex;flex-direction:column}
+.title{background:linear-gradient(90deg,#0a246a,#a6caf0);color:#fff;font-weight:bold;padding:3px 4px;display:flex;align-items:center}.title span{flex:1}
+.title u{text-decoration:none;display:inline-block;width:16px;height:14px;margin-left:2px;background:#d4d0c8;border:1px solid;border-color:#fff #404040 #404040 #fff;color:#000;text-align:center;line-height:11px;font-weight:bold}
+.menu{padding:2px 4px;border-bottom:1px solid #808080}.menu span{padding:2px 7px}
+.tool{padding:4px;border-bottom:1px solid #808080;display:flex;gap:4px}
+button{font:11px Tahoma,sans-serif;background:#d4d0c8;border:2px solid;border-color:#fff #404040 #404040 #fff;padding:4px 12px;cursor:pointer;color:#000}button:active{border-color:#404040 #fff #fff #404040}
+button.big{padding:6px 18px;font-weight:bold}
+.body{flex:1;display:flex;gap:8px;padding:8px;min-height:0}
+fieldset{border:2px groove #fff;margin:0;padding:10px 12px}legend{padding:0 4px}
+.form{width:350px}.row{display:flex;align-items:center;margin-bottom:9px}.row label{width:104px}
+input,select{font:12px "Courier New",monospace;border:2px solid;border-color:#404040 #fff #fff #404040;padding:4px 5px;width:210px;background:#fff;color:#000;outline:0}
+input:focus,select:focus{background:#ffffcc}
+.list{flex:1;display:flex;flex-direction:column;min-width:0}.grid{flex:1;background:#fff;border:2px solid;border-color:#404040 #fff #fff #404040;overflow:auto}
+table{border-collapse:collapse;width:100%;font:12px "Courier New",monospace}th{background:#d4d0c8;border:1px solid #808080;padding:3px 5px;text-align:left;font:11px Tahoma,sans-serif}td{border:1px solid #e0e0e0;padding:3px 5px;white-space:nowrap}
+.stat{border-top:1px solid #808080;padding:3px 6px;display:flex;gap:6px}.stat div{border:1px solid;border-color:#808080 #fff #fff #808080;padding:2px 8px}.stat #msg{flex:1}
+.task{position:absolute;left:0;right:0;bottom:0;height:30px;background:linear-gradient(#245edb,#1941a5);display:flex;align-items:center;color:#fff}
+.start{background:linear-gradient(#3c9a3c,#2d7a2d);font:italic bold 14px Tahoma;padding:5px 16px 6px 10px;border-radius:0 10px 10px 0}.tb{margin-left:8px;background:#1e52b7;border:1px solid #0c3b9a;padding:4px 10px;width:210px}.clock{margin-left:auto;background:#0f8be8;padding:8px 12px;height:100%}
+.dlg{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);width:330px;background:#d4d0c8;border:2px solid;border-color:#fff #404040 #404040 #fff;box-shadow:2px 2px 0 #000;display:none}.dlg p{margin:14px 14px 12px;font-size:12px}.dlg div.b{text-align:center;padding-bottom:10px}
+</style></head><body>
+<div class="vmbar"><span><span class="dot"></span><b>WinXP-Finance</b> · Virtual machine · Running</span><span>Devices</span><span>View</span><span class="r">Windows XP Professional SP3 · 512 MB · No network API</span></div>
+<div class="desk">
+<div class="icon" style="top:14px"><i></i>My Computer</div><div class="icon" style="top:88px"><i></i>Recycle Bin</div><div class="icon" style="top:162px"><i></i>LedgerMaster 2003</div>
+<div class="win"><div class="title"><span>LedgerMaster 2003 - Accounts Payable - [Invoice Entry]</span><u>_</u><u>□</u><u>×</u></div>
+<div class="menu"><span><u>F</u>ile</span><span><u>E</u>dit</span><span><u>L</u>edger</span><span><u>R</u>eports</span><span><u>W</u>indow</span><span><u>H</u>elp</span></div>
+<div class="tool"><button onclick="clr()">F2 New</button><button onclick="post()">F10 Post</button><button>F7 Find</button><button>F9 Print</button><button>Batch 0042</button></div>
+<div class="body"><fieldset class="form"><legend>Supplier invoice</legend>
+<div class="row"><label for="v">Supplier name</label><input id="v" maxlength="30"></div>
+<div class="row"><label for="n">Invoice no.</label><input id="n" maxlength="16"></div>
+<div class="row"><label for="d">Invoice date</label><input id="d" maxlength="12" placeholder="DD MMM YYYY"></div>
+<div class="row"><label for="a">Gross amount GBP</label><input id="a" maxlength="12"></div>
+<div class="row"><label for="g">GL account</label><input id="g" maxlength="6"></div>
+<div class="row" style="margin-top:16px"><label></label><button class="big" id="postBtn" onclick="post()">Post invoice</button>&nbsp;<button onclick="clr()">Clear</button></div>
+<div style="color:#444;margin-top:12px;line-height:1.5">Tab moves between fields.<br>All five fields are required.<br>Posted invoices cannot be edited.</div></fieldset>
+<div class="list"><fieldset style="flex:1;display:flex;flex-direction:column;min-height:0"><legend>Batch 0042 - posted today</legend><div class="grid"><table><thead><tr><th>#</th><th>Supplier</th><th>Invoice no.</th><th>Date</th><th>Gross GBP</th><th>GL</th></tr></thead><tbody id="rows"></tbody></table></div></fieldset></div></div>
+<div class="stat"><div id="msg">Ready</div><div id="cnt">0 posted</div><div id="tot">GBP 0.00</div><div>USER: AP_CLERK</div></div></div>
+<div class="dlg" id="dlg"><div class="title"><span>LedgerMaster 2003</span><u>×</u></div><p id="dmsg"></p><div class="b"><button onclick="document.getElementById('dlg').style.display='none'">OK</button></div></div>
+<div class="task"><div class="start">start</div><div class="tb">LedgerMaster 2003 - Acco...</div><div class="clock" id="clock"></div></div></div>
+<script>
+let posted=JSON.parse(localStorage.getItem('ledger')||'[]');const F=['v','n','d','a','g'],$=id=>document.getElementById(id);
+if(location.hash==='#reset'){posted=[];localStorage.removeItem('ledger')}
+function render(){$('rows').innerHTML=posted.map((r,i)=>'<tr><td>'+(i+1)+'</td>'+r.map(c=>'<td>'+String(c).replace(/</g,'&lt;')+'</td>').join('')+'</tr>').join('');
+const tot=posted.reduce((s,r)=>s+(parseFloat(r[3])||0),0);$('cnt').textContent=posted.length+' posted';$('tot').textContent='GBP '+tot.toFixed(2);const last=posted[posted.length-1];
+document.title='WinXP-Finance (VM) — LedgerMaster 2003 — '+posted.length+' posted'+(last?' — last: '+last[1]+' '+last[3]:'')}
+function alertBox(t){$('dmsg').textContent=t;$('dlg').style.display='block'}
+function clr(){F.forEach(f=>$(f).value='');$('v').focus();$('msg').textContent='Ready'}
+function post(){const r=F.map(f=>$(f).value.trim());if(r.some(x=>!x)){alertBox('All five fields are required before posting.');return}
+if(isNaN(parseFloat(r[3]))){alertBox('Gross amount must be a number, for example 318.50');return}
+if(posted.some(p=>p[1]===r[1])){alertBox('Invoice '+r[1]+' has already been posted to batch 0042. Duplicate rejected.');return}
+posted.push(r);localStorage.setItem('ledger',JSON.stringify(posted));render();F.forEach(f=>$(f).value='');$('msg').textContent='Invoice '+r[1]+' posted to batch 0042';$('v').focus()}
+document.addEventListener('keydown',e=>{if(e.key==='F10'){e.preventDefault();post()}if(e.key==='F2'){e.preventDefault();clr()}});
+setInterval(()=>$('clock').textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),1000);render();
+</script></body></html>

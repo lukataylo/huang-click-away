@@ -200,10 +200,19 @@ class Run:
             lines += [
                 f"Scope: you were dropped on one window of {where}." + (f" It shows {w['url']}." if w.get("url") else ""),
                 f"That window spans about {x0:.0f}%–{x1:.0f}% of the screen width and {y0:.0f}%–{y1:.0f}% of its height, measured from the top-left.",
-                "Work ONLY inside that window. Do not open, switch to or close other applications or windows.",
-                "A small floating panel and robot icon labelled Click Away may sit next to the window: that is your own status display, never click it.",
-                "If the window does not contain what the task needs, call ask_user instead of going elsewhere.",
             ]
+            if s.get("scope") == "desktop":
+                lines += [
+                    "That window is your starting point. This workflow spans several applications: you may switch between the ones your skill names (click their windows, or use Command+Tab), and nothing else.",
+                    "Never open, change or close applications or windows your skill does not mention.",
+                ]
+            else:
+                lines += [
+                    "Work ONLY inside that window. Do not open, switch to or close other applications or windows.",
+                    "If the window is a browser such as Chrome you may navigate inside it: click links, use the address bar, scroll, go back, and open a new tab in that same window when the task needs another page.",
+                    "If the window does not contain what the task needs and you cannot navigate to it, call ask_user instead of going elsewhere.",
+                ]
+            lines.append("A small floating panel and robot icon labelled Click Away may sit next to the window: that is your own status display, never click it.")
         notes = case_text()
         lines.append("Case file (facts from your teammates on this case; trust it over guesses):\n" + notes if notes else "Case file: empty so far.")
         lines.append("Always call request_approval before irreversible or customer-facing changes. Use ask_user when you need missing information.")
@@ -254,6 +263,12 @@ class Run:
         tools = self.tools()
         self.handle = client().start_session(agent=self.agent(), messages=self.spec.get("task", ""), tools=tools)
         self.emit("status", "Working")
+        try:  # a link to the same run on the H platform, where every screenshot and action can be replayed
+            url = getattr(self.handle.get(), "agent_view_url", None)
+            if url:
+                self.emit("link", str(url))
+        except Exception:
+            traceback.print_exc()
         for event in self.handle.stream(tools=tools):
             if self.cancelled:
                 break
@@ -350,6 +365,242 @@ class Run:
             self.emit("status", {"pause": "Paused", "resume": "Working"}.get(action, "Working"))
 
 
+
+# ---------------------------------------------------------------------------------------------
+# Watch: record a person doing a task once, then write a skill that lets an agent take it over.
+
+SKILL_MODELS = [m for m in os.environ.get("CLICKAWAY_SKILL_MODELS", "holo4-35b-a3b,holo3-1-35b-a3b").split(",") if m]
+
+LEARN_PROMPT = """You watched a person do a task once on their Mac. Below is the ordered event log (clicks with the \
+application and window they landed in, and what was typed) and screenshots taken at the moment of each click; a red ring marks where \
+they clicked. A floating shelf of robot icons labelled Click Away is the recording tool: ignore it.
+
+Write a reusable SKILL so a computer-use agent can take over this workflow and finish or repeat it on new data. \
+Generalise: describe the workflow, not the one example. Name the applications and windows exactly as the event log names them (never guess a product such as Gmail or Excel from how a page looks), and the columns, fields and buttons you saw.
+
+Reply in exactly this format:
+NAME: <one short word naming the agent, e.g. Ledger>
+SUMMARY: <at most 8 words on what it does>
+EXAMPLE: <one sentence a user would type to start it>
+---
+# <Name> — <role in a few words>
+You are <Name>. <One paragraph: what this workflow is for, which applications it moves between, and what a careless agent would get wrong.>
+## Where things are
+<bullets: source application/window and what to read there; destination application/window and where data goes; the field-to-column mapping you observed>
+## Procedure
+<numbered steps, concrete and in order, including how to move between the applications, how to pick the next unprocessed item, and how to repeat until done>
+## Check your work
+<bullets: what to re-read on screen to confirm each entry landed correctly>
+## Guardrails
+<bullets: never invent values; call ask_user when a value is missing or ambiguous; call request_approval before sending, deleting or overwriting anything; what not to touch>
+"""
+
+
+def front_window():
+    try:
+        import Quartz
+        for w in Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionOnScreenOnly | Quartz.kCGWindowListExcludeDesktopElements, 0):
+            if w.get("kCGWindowLayer") == 0 and w.get("kCGWindowOwnerName") != "ClickAway":
+                return str(w.get("kCGWindowOwnerName") or ""), str(w.get("kCGWindowName") or "")
+    except Exception:
+        pass
+    return "", ""
+
+
+def window_at(x, y):
+    try:
+        import Quartz
+        for w in Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionOnScreenOnly | Quartz.kCGWindowListExcludeDesktopElements, 0):
+            b = w.get("kCGWindowBounds") or {}
+            if w.get("kCGWindowLayer") == 0 and b.get("X", 0) <= x <= b.get("X", 0) + b.get("Width", 0) and b.get("Y", 0) <= y <= b.get("Y", 0) + b.get("Height", 0):
+                return str(w.get("kCGWindowOwnerName") or ""), str(w.get("kCGWindowName") or "")
+    except Exception:
+        pass
+    return front_window()
+
+
+class Recorder:
+    MAX_FRAMES = 3
+
+    def __init__(self):
+        self.events, self.frames = [], []
+        self.typed = ""
+        self.started = time.time()
+        self.lock = threading.Lock()
+        self.last_shot = 0.0
+        self.listeners = []
+        # One segment per stretch of work in the same window; a repeated A → B → A → B is a routine worth taking over.
+        self.segments = []
+        self.last_key_at = 0.0
+
+    def start(self):
+        from pynput import keyboard, mouse
+        self.shot(None, "start")
+        m = mouse.Listener(on_click=self.on_click)
+        m.start()
+        self.listeners.append(m)
+        try:
+            k = keyboard.Listener(on_press=self.on_key)
+            k.start()
+            self.listeners.append(k)
+        except Exception:
+            traceback.print_exc()
+
+    def stamp(self):
+        return f"{time.time() - self.started:5.1f}s"
+
+    def flush_typing(self):
+        if self.typed.strip():
+            self.events.append({"t": time.time(), "text": f"{self.stamp()} typed: {short(self.typed, 160)}"})
+        self.typed = ""
+
+    def on_key(self, key):
+        with self.lock:
+            self.last_key_at = time.time()
+            if self.segments:
+                self.segments[-1]["typed"] += 1
+            char = getattr(key, "char", None)
+            if char and char.isprintable():
+                self.typed += char
+            else:
+                name = str(key).replace("Key.", "")
+                if name == "space":
+                    self.typed += " "
+                elif name in ("enter", "tab"):
+                    self.typed += f" <{name}> "
+                elif name == "backspace":
+                    self.typed = self.typed[:-1]
+
+    def on_click(self, x, y, button, pressed):
+        if not pressed:
+            return
+        app, title = window_at(x, y)
+        if app == "ClickAway":
+            return
+        with self.lock:
+            self.flush_typing()
+            head = (title.split(" — ")[0] or app).strip()[:28]
+            key = app + "/" + head
+            if not self.segments or self.segments[-1]["key"] != key:
+                self.segments.append({"key": key, "app": app, "head": head, "typed": 0, "clicks": 0})
+            self.segments[-1]["clicks"] += 1
+            self.events.append({"t": time.time(), "text": f"{self.stamp()} click in {app or 'unknown app'}" + (f" — “{short(title, 70)}”" if title else "") + f" at ({int(x)}, {int(y)})"})
+        if time.time() - self.last_shot > 0.8:
+            self.last_shot = time.time()
+            threading.Thread(target=self.shot, args=((x, y), f"click in {app}"), daemon=True).start()
+
+    def status(self):
+        """What has been seen so far, and whether the same routine has now been done twice."""
+        with self.lock:
+            segs = [dict(x) for x in self.segments]
+            actions = len(self.events)
+            idle = time.time() - self.last_key_at
+        info = {"actions": actions, "pattern": "", "repeats": 0, "suggest": False, "source_app": "", "source_head": ""}
+        if len(segs) >= 2:
+            a, b = segs[-2], segs[-1]
+            if len(segs) >= 4 and segs[-4]["key"] == a["key"] and segs[-3]["key"] == b["key"] and a["key"] != b["key"]:
+                first, second = segs[-4], segs[-3]
+            else:
+                first, second = a, b
+            info.update(pattern=f"{first['head']} → {second['head']}", source_app=first["app"], source_head=first["head"], repeats=1)
+            if len(segs) >= 4 and segs[-4]["key"] == segs[-2]["key"] and segs[-3]["key"] == segs[-1]["key"] and segs[-4]["key"] != segs[-3]["key"]:
+                info["repeats"] = 2
+                # Wait until the second pass looks as complete as the first before offering to take over.
+                pairs = [(segs[-4]["typed"], segs[-2]["typed"]), (segs[-3]["typed"], segs[-1]["typed"])]
+                worked = any(one >= 3 and two >= 0.6 * one for one, two in pairs)
+                info["suggest"] = worked and idle > 1.2
+        return info
+
+    def shot(self, point, label):
+        try:
+            import pyautogui
+            from PIL import ImageDraw
+            image = pyautogui.screenshot().convert("RGB")
+            scale = image.width / max(1, pyautogui.size()[0])
+            if point:
+                cx, cy, r = point[0] * scale, point[1] * scale, 22 * scale
+                draw = ImageDraw.Draw(image)
+                for grow in range(int(4 * scale)):
+                    draw.ellipse([cx - r - grow, cy - r - grow, cx + r + grow, cy + r + grow], outline=(255, 30, 30))
+            image.thumbnail((1024, 1024))
+            import base64, io
+            buffer = io.BytesIO()
+            image.save(buffer, "JPEG", quality=60)
+            with self.lock:
+                self.frames.append({"t": time.time(), "label": f"{self.stamp()} {label}", "b64": base64.b64encode(buffer.getvalue()).decode()})
+                if len(self.frames) > 12:  # keep the opening frames and the most recent ones
+                    del self.frames[2:len(self.frames) - 9]
+        except Exception:
+            traceback.print_exc()
+
+    def stop(self):
+        for listener in self.listeners:
+            try:
+                listener.stop()
+            except Exception:
+                pass
+        with self.lock:
+            self.flush_typing()
+        self.shot(None, "end")
+
+    def learn(self):
+        events = [e["text"] for e in sorted(self.events, key=lambda e: e["t"])]
+        frames = sorted(self.frames, key=lambda f: f["t"])
+        if len(frames) > self.MAX_FRAMES:  # keep first, last and an even spread between
+            step = (len(frames) - 1) / (self.MAX_FRAMES - 1)
+            frames = [frames[round(i * step)] for i in range(self.MAX_FRAMES)]
+        if len(events) < 2:
+            raise RuntimeError("I did not see enough to learn from. Press Watch, do the task once with a few clicks, then press Stop.")
+        if MOCK:
+            return {"name": "Workflow", "summary": "Repeats the task you showed", "example": "Do the next one",
+                    "skill": "# Workflow — demo mode\nYou repeat the recorded task.\n\n## Recorded events\n" + "\n".join("- " + e for e in events)}
+        import urllib.error
+        import urllib.request
+        last = "no model answered"
+        # Try with every screenshot first; if the model rejects the request, retry with fewer, then with the log alone.
+        attempts = [frames, frames[:: max(1, len(frames) // 3)][:3], frames[:1], []]
+        for model in SKILL_MODELS:
+            for subset in attempts:
+                content = [{"type": "text", "text": LEARN_PROMPT + "\nEVENT LOG\n" + "\n".join(events) + ("\n\nSCREENSHOTS, in order:" if subset else "")}]
+                for frame in subset:
+                    content.append({"type": "text", "text": frame["label"]})
+                    content.append({"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + frame["b64"]}})
+                request = urllib.request.Request("https://api.hcompany.ai/v1/chat/completions",
+                    data=json.dumps({"model": model, "max_tokens": 3000, "messages": [{"role": "user", "content": content}]}).encode(),
+                    headers={"Authorization": "Bearer " + os.environ["HAI_API_KEY"], "Content-Type": "application/json"})
+                try:
+                    reply = json.loads(urllib.request.urlopen(request, timeout=150).read())
+                    text = (reply["choices"][0]["message"].get("content") or "").strip()
+                    if text:
+                        print(f"skill written by {model} from {len(events)} events and {len(subset)} screenshots", flush=True)
+                        return self.parse(text, events)
+                    last = f"{model} returned nothing"
+                except urllib.error.HTTPError as error:
+                    last = f"{model}: HTTP {error.code} {error.read().decode()[:160]}"
+                    print(f"skill model failed with {len(subset)} screenshots:", last, flush=True)
+                    if error.code in (401, 402, 403):
+                        break
+                except Exception as error:
+                    last = f"{model}: {error}"
+                    print("skill model failed:", last, flush=True)
+        raise RuntimeError("Could not write the skill: " + last)
+
+    @staticmethod
+    def parse(text, events):
+        head, _, body = text.partition("\n---")
+        fields = {}
+        for line in head.splitlines():
+            key, _, value = line.partition(":")
+            if key.strip().upper() in ("NAME", "SUMMARY", "EXAMPLE") and value.strip():
+                fields[key.strip().upper()] = value.strip().strip("*").strip()
+        skill = body.strip().lstrip("-").strip() or text
+        name = "".join(ch for ch in fields.get("NAME", "Workflow").split()[0] if ch.isalnum())[:10] or "Workflow"
+        return {"name": name, "summary": fields.get("SUMMARY", "Repeats the task you showed"), "example": fields.get("EXAMPLE", "Carry on with the next one"),
+                "skill": skill + "\n\n<!-- Learned by watching " + str(len(events)) + " recorded actions. Edit freely. -->\n"}
+
+
+RECORDER = None
+
 RUNS = {}
 
 
@@ -384,7 +635,12 @@ class Handler(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         parts = [p for p in url.path.split("/") if p]
         if parts == ["health"]:
-            return self.reply(200, {"ok": True, "mode": "mock" if MOCK else "live", "case": len(CASE)})
+            recorder = RECORDER
+            return self.reply(200, {"ok": True, "mode": "mock" if MOCK else "live", "case": len(CASE), "recording": recorder is not None,
+                                    "watch": recorder.status() if recorder else None})
+        if parts == ["sessions"]:  # overview for diagnostics: every run, its state and what it is waiting on
+            return self.reply(200, {"sessions": [{"id": r.id, "agent": r.spec.get("name"), "done": r.done, "waiting": list(r.replies.keys())[-1:] if r.events and r.events[-1]["kind"] in ("approval", "question") else [],
+                                                  "last": [e["kind"] + ": " + e["text"][:160] for e in r.events[-4:]], "steps": sum(1 for e in r.events if e["kind"] == "step")} for r in RUNS.values()]})
         if len(parts) == 3 and parts[0] == "sessions" and parts[2] == "events" and parts[1] in RUNS:
             query = parse_qs(url.query)
             start = int(query.get("from", ["0"])[0])
@@ -399,6 +655,30 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             return self.reply(400, {"error": "Invalid JSON"})
         parts = [p for p in urlparse(self.path).path.split("/") if p]
+        global RECORDER
+        if parts == ["record", "start"]:
+            if RECORDER is None:
+                try:
+                    RECORDER = Recorder()
+                    RECORDER.start()
+                except Exception as error:
+                    RECORDER = None
+                    traceback.print_exc()
+                    return self.reply(500, {"error": short(f"Could not start watching: {error}", 200)})
+            return self.reply(200, {"ok": True})
+        if parts == ["record", "stop"]:
+            recorder, RECORDER = RECORDER, None
+            if recorder is None:
+                return self.reply(400, {"error": "Not watching."})
+            try:
+                seen = recorder.status()
+                recorder.stop()
+                learned = recorder.learn()
+                learned.update(source_app=seen["source_app"], source_head=seen["source_head"], pattern=seen["pattern"])
+                return self.reply(200, learned)
+            except Exception as error:
+                traceback.print_exc()
+                return self.reply(500, {"error": short(str(error), 300)})
         if parts == ["case", "clear"]:
             with CASE_LOCK:
                 CASE.clear()

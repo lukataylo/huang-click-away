@@ -20,7 +20,21 @@ Built on the [H Agents API](https://hub.hcompany.ai/agents-api/overview) for the
 
 **Shared case file.** Every specialist saves what it found and changed (customer identity, reference codes, verdicts) and every later specialist reads it. That is how Reply can quote the refund reference Billing got in a different window. Right-click the shelf to start a new case.
 
-Each skill is a Markdown file in `App/Resources/Skills/`. Edit one to change how that agent behaves.
+**Every agent is one Markdown skill file.** Double-click a robot to open its skill in a native editor; edits apply to the next run.
+
+## Watch: it notices your routine and takes over
+
+Press the eye and carry on working. Click Away watches clicks, typing and which window they land in. The menu bar icon turns red while it watches. When you have done the same routine twice, for example reading an order email and typing it into a spreadsheet, the shelf offers: "You've done this twice: Mail → Tally. Take over?"
+
+One click and it:
+
+1. sends the recorded actions and a few screenshots to a Holo vision model, which writes a skill (where things are, the field mapping, the procedure, checks, guardrails);
+2. adds a new robot to the shelf with that skill, editable like any other;
+3. drops it on the window where the routine starts and lets it finish the remaining items with H computer use, skipping what you already did.
+
+Each run card has an **H ↗** button that opens the same session on the H platform, where every screenshot and action can be replayed.
+
+Try it with `demo/orders/inbox.html` and `demo/orders/sheet.html` side by side: do two orders by hand, accept the offer, watch it do the rest.
 
 ## How it works
 
@@ -59,8 +73,22 @@ Open the practice consoles, then:
 5. Drop **Audit** on *Ledgerline Billing*: "Verify what the team changed here."
 6. Any time: drop **Records** on *Relay CRM* ("Merge duplicates and fill gaps from the notes") or **Lookup** on an error page.
 
+## Demo video
+
+`video/click-away-demo-voiced.mp4` (about 70 seconds) shows the full loop on a simulated 2003 finance app running in a VM window: a person enters two supplier invoices from email, Click Away notices and offers, a new agent is written and finishes the batch with H computer use.
+
+To make it again:
+
+```bash
+open -na "Google Chrome" --args --app="file://$PWD/demo/legacy/stage.html"   # then inbox.html#reset and vm.html#reset the same way
+sidecar/.venv/bin/python video/record_demo.py   # plays the person, records the screen, lets the live agent take over
+video/build.sh                                  # GSAP title cards + captioned footage
+video/work/tts-venv/bin/python video/voiceover.py   # local Qwen3-TTS narration
+```
+
 ## Layout
 
 - `App/` — the menu bar app: robots, drag and drop, window tracking, task field, run card
 - `sidecar/sidecar.py` — the agent runner: H sessions, custom tools, event translation
-- `demo/` — fictional identity, CRM, billing and help desk consoles for practice
+- `demo/` — practice systems: support consoles, an orders inbox and spreadsheet, and a legacy finance app in a simulated Windows VM
+- `video/` — the scripted demo recording, title cards and voiceover

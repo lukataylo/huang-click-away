@@ -8,6 +8,18 @@ enum ClickAwayApp {
         let delegate = StatusBarController()
         application.delegate = delegate
         application.setActivationPolicy(.accessory)
+        // A menu bar app has no visible menus, but the skill editor still needs the standard editing shortcuts.
+        let menu = NSMenu(), editItem = NSMenuItem(), edit = NSMenu(title: "Edit")
+        edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "Z")
+        edit.addItem(.separator())
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        edit.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        editItem.submenu = edit; menu.addItem(editItem)
+        application.mainMenu = menu
         application.run()
         withExtendedLifetime(delegate) {}
     }
@@ -41,11 +53,20 @@ final class AttachedSession {
 
 @MainActor
 final class AppController: ObservableObject {
-    @Published var agents = SkillLoader.load()
+    @Published var agents = AgentStore.load()
     @Published var notice = ""
     @Published var runnerOnline = false
     @Published var runnerMode = ""
     @Published var caseNotes = 0
+    /// Watching the user work, to learn a new skill from it.
+    @Published var watching = false
+    var watchStarted = Date()
+    /// Turning what was watched into a skill.
+    @Published var learning = false
+    var onRosterChange: (() -> Void)?
+    /// Set when the same routine has been seen twice: the offer shown on the shelf, e.g. "Mail → Tally".
+    @Published var offer: String?
+    private var declinedOffer = false
     var onAttachment: (() -> Void)?
     /// Keyed by target window, so the same agent can work in several windows at once.
     private var sessions: [CGWindowID: AttachedSession] = [:]
@@ -68,12 +89,20 @@ final class AppController: ObservableObject {
         }
         healthTask = Task { [weak self] in
             while !Task.isCancelled {
-                let (online, mode, notes) = await SidecarClient.health()
-                if let self, self.runnerOnline != online || self.runnerMode != mode || self.caseNotes != notes {
-                    self.runnerOnline = online; self.runnerMode = mode; self.caseNotes = notes
+                let health = await SidecarClient.health()
+                if let self {
+                    let online = health != nil, mode = health?["mode"] as? String ?? "", notes = health?["case"] as? Int ?? 0
+                    if self.runnerOnline != online || self.runnerMode != mode || self.caseNotes != notes {
+                        self.runnerOnline = online; self.runnerMode = mode; self.caseNotes = notes
+                    }
+                    self.noteWatchProgress(health?["watch"] as? [String: Any])
                 }
-                do { try await Task.sleep(for: .seconds(3)) } catch { return }
+                // Poll faster while watching so the offer to take over appears as soon as a routine repeats.
+                do { try await Task.sleep(for: .milliseconds(self?.watching == true ? 700 : 3000)) } catch { return }
             }
+        }
+        if let id = ProcessInfo.processInfo.environment["CLICKAWAY_OPEN_SKILL"] {
+            Task { try? await Task.sleep(for: .seconds(1)); AgentStore.editSkill(id) }
         }
         // CLICKAWAY_SELFTEST="access:Unlock jane@acme.com" attaches to the front window and starts, for hands-free checks.
         if let spec = ProcessInfo.processInfo.environment["CLICKAWAY_SELFTEST"], let split = spec.firstIndex(of: ":"),
@@ -149,7 +178,7 @@ final class AppController: ObservableObject {
                 if state.busy || state.answer != nil || state.error != nil { state.cardVisible.toggle() }
                 else { state.expanded.toggle() }
                 self.updateAttachments()
-                if state.expanded { self.sessions[key]?.pill.makeKeyAndOrderFront(nil) }
+                if state.expanded, let pill = self.sessions[key]?.pill { self.focusTaskField(pill) }
             }, dismiss: { [weak self] in self?.close(key) }))
         pill.contentView = NSHostingView(rootView: TaskBubble(state: state, submit: { [weak self] in self?.submit(key) }))
         pill.onResignKey = { [weak state] in state?.expanded = false }
@@ -171,8 +200,23 @@ final class AppController: ObservableObject {
         state.expanded = true
         position(session, window: window)
         dotPanel.order(.above, relativeTo: Int(window.windowID))
-        pill.makeKeyAndOrderFront(nil)
+        focusTaskField(pill)
         onAttachment?()
+    }
+
+    /// Shows the task field and puts the cursor in it, so you can type the moment the robot lands.
+    private func focusTaskField(_ pill: CompanionPanel) {
+        pill.makeKeyAndOrderFront(nil)
+        func field(in view: NSView?) -> NSTextField? {
+            guard let view else { return nil }
+            if let text = view as? NSTextField, text.isEditable { return text }
+            for child in view.subviews { if let found = field(in: child) { return found } }
+            return nil
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
+            pill.makeKey()
+            if let target = field(in: pill.contentView) { pill.makeFirstResponder(target) }
+        }
     }
 
     /// Dragging a perched robot slides it along its window's top edge, or moves it to another window.
@@ -297,6 +341,7 @@ final class AppController: ObservableObject {
             NSSound(named: "Ping")?.play()
         case "resolved":
             if state.pending?.callID == line.callID { state.pending = nil; state.status = "Working" }
+        case "link": state.viewURL = URL(string: line.text)
         case "answer": state.answer = line.text
         case "error": state.error = line.text; state.status = "Failed"
         default: break
@@ -360,6 +405,82 @@ final class AppController: ObservableObject {
         session.task?.cancel()
         session.panels.forEach { $0.close() }
         sessions[key] = nil
+    }
+
+    // MARK: Learning by watching
+
+    func toggleWatching() {
+        guard !learning else { return }
+        if !watching {
+            Task {
+                do {
+                    try await SidecarClient.startWatching()
+                    watchStarted = Date(); offer = nil; declinedOffer = false
+                    watching = true
+                    notice = "Watching · just work as usual, I'll speak up when I see a routine"
+                    onRosterChange?()
+                } catch { notice = error.localizedDescription }
+            }
+            return
+        }
+        finishWatching(takeOver: false)
+    }
+
+    /// Live feedback while watching, and the offer once a routine has been done twice.
+    private func noteWatchProgress(_ watch: [String: Any]?) {
+        guard watching, let watch else { return }
+        let actions = watch["actions"] as? Int ?? 0, pattern = watch["pattern"] as? String ?? "", repeats = watch["repeats"] as? Int ?? 0
+        if watch["suggest"] as? Bool == true, offer == nil, !declinedOffer {
+            offer = pattern
+            NSSound(named: "Ping")?.play()
+            onRosterChange?()
+        }
+        let line = actions == 0 ? "Watching · just work as usual, I'll speak up when I see a routine"
+            : pattern.isEmpty ? "Watching · \(actions) action\(actions == 1 ? "" : "s") seen"
+            : "Watching · \(pattern)" + (repeats >= 2 ? " · seen twice" : " · seen once")
+        if notice != line { notice = line }
+    }
+
+    func declineOffer() { offer = nil; declinedOffer = true; onRosterChange?() }
+
+    /// Stops watching and turns what was seen into a new agent. With `takeOver`, the agent starts on the rest straight away.
+    func finishWatching(takeOver: Bool) {
+        guard watching else { return }
+        watching = false; learning = true; offer = nil
+        notice = "Writing a skill from what I saw…"
+        onRosterChange?()
+        Task {
+            do {
+                let result = try await SidecarClient.stopWatching()
+                let name = result["name"] as? String ?? "Workflow"
+                let id = AgentStore.addLearned(name: name, summary: result["summary"] as? String ?? "Repeats the task you showed",
+                                               placeholder: "e.g. " + (result["example"] as? String ?? "Carry on with the next one"),
+                                               skill: result["skill"] as? String ?? "")
+                agents = AgentStore.load()
+                onRosterChange?()
+                NSSound(named: "Glass")?.play()
+                let app = result["source_app"] as? String ?? "", head = result["source_head"] as? String ?? ""
+                if takeOver, let agent = agents.first(where: { $0.id == id }),
+                   let window = WindowFinder.windows().first(where: { $0.appName == app && $0.title.hasPrefix(head) }) ?? frontWindow() {
+                    notice = "\(name) is taking over · double-click it to see its skill"
+                    attach(agent, to: window)
+                    sessions[window.windowID]?.state.prompt = "Take over from me: carry on with all the remaining items, the same way I did. I already did the first ones, so check the destination first and never enter something that is already there."
+                    submit(window.windowID)
+                } else {
+                    notice = "New agent: \(name) · its skill is open to review"
+                    AgentStore.editSkill(id)
+                }
+            } catch { notice = error.localizedDescription }
+            learning = false
+            onRosterChange?()
+        }
+    }
+
+    func removeLearned(_ agent: AgentDefinition) {
+        for (key, session) in sessions where session.state.agent.id == agent.id { close(key) }
+        AgentStore.removeLearned(agent.id)
+        agents = AgentStore.load()
+        onRosterChange?()
     }
 
     /// Clears what the agents remember about the current customer.

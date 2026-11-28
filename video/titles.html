@@ -1,0 +1,108 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#000;color:#fff;font-family:"Helvetica Neue",-apple-system,Arial,sans-serif}
+.grid{position:absolute;inset:0;background:radial-gradient(circle,#ffffff14 1.6px,transparent 2px) 0 0/36px 36px}
+.scene{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;padding:0 140px}
+/* Dot-matrix type: heavy letters filled with a grid of dots */
+.dot{font-weight:900;letter-spacing:-.01em;line-height:1.0;text-transform:uppercase;color:transparent;-webkit-background-clip:text;background-clip:text;
+ background-image:radial-gradient(circle,#fff 46%,transparent 50%);background-size:11px 11px}
+.dot.red{background-image:radial-gradient(circle,#ff2a2a 46%,transparent 50%)}
+.w{display:inline-block;white-space:pre;color:transparent;-webkit-background-clip:text;background-clip:text;background-image:inherit;background-size:inherit}
+.xl{font-size:176px}.lg{font-size:150px}.md{font-size:104px}
+.mono{font:600 34px ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:#bdbdbd}.mono .w{color:#bdbdbd;background:none}
+.mono b{color:#ff2a2a;font-weight:700}
+.tag{position:absolute;left:140px;top:90px;font:600 26px ui-monospace,Menlo,monospace;letter-spacing:.2em;color:#8a8a8a}.tag i{display:inline-block;width:14px;height:14px;border-radius:50%;background:#ff2a2a;margin-right:14px}
+.pill{display:inline-block;border:3px dotted #fff;border-radius:999px;padding:20px 40px;font:700 58px ui-monospace,Menlo,monospace;letter-spacing:.06em;margin-right:24px}.pill.r{border-color:#ff2a2a;color:#ff2a2a}
+.foot{position:absolute;left:140px;bottom:80px;font:500 28px ui-monospace,Menlo,monospace;letter-spacing:.08em;color:#8a8a8a;text-transform:uppercase}
+/* Robot heads */
+.bot{position:absolute;width:var(--s);height:var(--s);border-radius:36%;background:#f2f2f2;box-shadow:0 0 0 3px #000,0 0 0 5px #fff3}
+.bot:before,.bot:after{content:"";position:absolute;top:36%;width:9%;height:28%;background:#cfcfcf;border-radius:4px}.bot:before{left:-9%}.bot:after{right:-9%}
+.bot s{position:absolute;inset:13%;border-radius:30%;background:#000;display:flex;align-items:center;justify-content:center;gap:14%}
+.bot s u{display:block;width:20%;height:38%;border-radius:3px;background:radial-gradient(circle,#fff 46%,transparent 50%) 0 0/5px 5px}
+.bot.red s u{background:radial-gradient(circle,#ff2a2a 46%,transparent 50%) 0 0/5px 5px}
+.bot.wink s u:last-child{height:8%}.bot.flat s u{height:9%}.bot.wide s u{height:52%;width:24%}
+.say{position:absolute;font:700 22px ui-monospace,Menlo,monospace;letter-spacing:.1em;color:#000;background:#fff;padding:8px 14px;border-radius:999px;white-space:nowrap;text-transform:uppercase}
+.say.r{background:#ff2a2a;color:#fff}
+
+/* Shelf explainer */
+.shelf{position:absolute;left:140px;top:170px;display:flex;gap:44px;align-items:flex-end;border:3px dotted #fff;border-radius:60px;padding:26px 50px 20px}
+.slot{text-align:center;font:700 20px ui-monospace,Menlo,monospace;letter-spacing:.14em;color:#bdbdbd}.slot .bot{position:relative;margin:0 auto 12px}
+.file{position:absolute;left:140px;top:470px;width:640px;border:3px dotted #fff;border-radius:22px;padding:26px 30px;font:600 27px/1.55 ui-monospace,Menlo,monospace;letter-spacing:.04em;color:#d8d8d8}
+.file h4{margin:0 0 10px;font:700 26px ui-monospace,Menlo,monospace;letter-spacing:.14em;color:#ff2a2a}.file .ln{white-space:nowrap}
+.winbox{position:absolute;right:140px;top:470px;width:760px;height:400px;border:3px solid #fff;border-radius:22px}
+.winbox .bar{height:56px;border-bottom:3px solid #fff;display:flex;align-items:center;gap:12px;padding:0 22px;font:700 22px ui-monospace,Menlo,monospace;letter-spacing:.14em}
+.winbox .bar i{width:16px;height:16px;border-radius:50%;border:3px solid #fff;display:inline-block}.winbox .row{height:22px;margin:26px 30px 0;background:radial-gradient(circle,#ffffff55 46%,transparent 50%) 0 0/11px 11px}
+.stamp{position:absolute;right:170px;top:800px;font:700 30px ui-monospace,Menlo,monospace;letter-spacing:.16em;color:#fff;background:#ff2a2a;border-radius:999px;padding:10px 26px}
+.eq{position:absolute;left:140px;top:780px;font:700 30px ui-monospace,Menlo,monospace;letter-spacing:.14em;color:#ff2a2a}
+#fly{position:absolute;left:0;top:0}
+.cap2{position:absolute;left:140px;bottom:80px;font:600 34px ui-monospace,Menlo,monospace;letter-spacing:.14em;color:#bdbdbd;text-transform:uppercase}.cap2 b{color:#ff2a2a}
+
+/* Scale of the problem */
+.stats{display:flex;gap:70px;margin-top:40px}.stat{flex:1}.stat .num{font-size:200px}.stat .what{font:700 30px/1.35 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:#e6e6e6;margin-top:14px}
+.stat .src{font:500 21px ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:#8a8a8a;margin-top:14px}
+</style></head><body><div class="grid"></div>
+<div class="scene" id="i1"><div class="tag"><i></i>CLICK AWAY (1)</div><div class="mono" data-split>Every finance team still has</div><div class="dot xl" data-split>one screen</div><div class="dot lg red" id="r1">from 2003.</div>
+ <div class="bot wide" style="--s:150px;right:150px;top:150px" id="b1"></div><div class="say" style="right:120px;top:325px" id="s1">it still beeps</div>
+ <div class="bot flat" style="--s:74px;right:470px;bottom:170px" id="b1b"></div></div>
+<div class="scene" id="i2"><div class="tag"><i></i>THE PROBLEM (2)</div><div class="dot lg" data-split>Inside a VM.</div><div class="dot lg red" id="r2">No API.</div><div class="mono" style="margin-top:44px" data-split>So Dave retypes every invoice. <b>Forever.</b></div>
+ <div class="bot flat" style="--s:130px;right:220px;top:250px" id="b2"></div><div class="say" style="right:165px;top:405px" id="s2">dave is tired</div>
+ <div class="bot" style="--s:64px;right:520px;top:620px" id="b2b"></div><div class="bot wink" style="--s:84px;right:150px;bottom:150px" id="b2c"></div></div>
+<div class="scene" id="i3"><div class="tag"><i></i>THE IDEA (3)</div><div class="mono" data-split>Other tools wait to be told.</div><div class="dot xl" style="margin-top:16px" id="ca1">Click Away</div><div class="dot xl red" id="ca2">notices.</div>
+ <div class="bot red wide" style="--s:160px;right:140px;top:120px" id="b3"></div><div class="say r" style="right:90px;top:305px" id="s3">you did that twice, dave</div>
+ <div class="bot" style="--s:70px;right:160px;top:640px" id="b3b"></div><div class="bot wink" style="--s:56px;right:300px;bottom:190px" id="b3c"></div></div>
+<div class="scene" id="o1"><div class="tag"><i></i>NOT RECORD AND REPLAY (4)</div><div class="dot md" data-split>It does not wait.</div><div style="margin-top:50px"><span class="pill" id="p1">NOTICE</span><span class="pill" id="p2">OFFER</span><span class="pill r" id="p3">TAKE OVER</span></div>
+ <div class="bot wide" style="--s:120px;right:200px;top:230px" id="b4"></div><div class="say" style="right:150px;top:375px" id="s4">may i?</div><div class="bot red" style="--s:70px;right:420px;bottom:200px" id="b4b"></div></div>
+<div class="scene" id="o2"><div class="tag"><i></i>HOW (5)</div><div class="dot md" data-split>Every agent is one</div><div class="dot md red" id="r5">editable skill file.</div><div class="mono" style="margin-top:44px" data-split>Written by Holo. Approved by a human. <b>Dave is at lunch.</b></div>
+ <div class="bot wink" style="--s:130px;right:210px;top:240px" id="b5"></div><div class="say" style="right:150px;top:395px" id="s5">skill.md &gt; dave</div><div class="bot flat" style="--s:66px;right:460px;bottom:170px" id="b5b"></div></div>
+<div class="scene" id="o3"><div class="tag"><i></i>CLICK AWAY</div><div class="dot xl" data-split>Click Away</div><div class="mono" style="margin-top:30px" data-split>Drag a robot onto any window. Even a 20-year-old one.</div><div class="foot" id="foot">Built on the H Agents API · Holo computer use · github.com/lukataylo/huang-click-away</div>
+ <div class="bot wide" style="--s:110px;right:540px;top:150px" id="b6"></div><div class="bot red wink" style="--s:150px;right:320px;top:130px" id="b6b"></div><div class="bot" style="--s:90px;right:170px;top:170px" id="b6c"></div><div class="say r" style="right:300px;top:305px" id="s6">hire us</div></div>
+<div class="scene" id="sh" style="display:none"><div class="tag"><i></i>THE SHELF (5)</div>
+ <div class="shelf" id="shelf"><div class="slot"><div class="bot" style="--s:92px"></div>TRIAGE</div><div class="slot" id="slotA"><div class="bot red wide" style="--s:92px" id="src"></div>ACCESS</div><div class="slot"><div class="bot" style="--s:92px"></div>BILLING</div><div class="slot"><div class="bot wink" style="--s:92px"></div>REPLY</div><div class="slot"><div class="bot flat" style="--s:92px"></div>AUDIT</div><div class="slot"><div class="bot wide" style="--s:92px"></div>+ YOURS</div></div>
+ <div class="file" id="file"><h4>ACCESS.MD</h4><div class="ln"># ACCESS: SIGN-IN SPECIALIST</div><div class="ln">1. FIND THE EXACT USER</div><div class="ln">2. UNLOCK BEFORE RESET</div><div class="ln">3. ASK BEFORE ANY CHANGE</div><div class="ln">4. NEVER TYPE A PASSWORD</div></div>
+ <div class="eq" id="eq">ONE ROBOT = ONE FILE</div>
+ <div class="winbox" id="win"><div class="bar"><i></i><i></i><i></i>&nbsp;IDENTITY CONSOLE</div><div class="row" style="width:70%"></div><div class="row" style="width:52%"></div><div class="row" style="width:64%"></div><div class="row" style="width:40%"></div></div>
+ <div class="bot red wide" style="--s:92px" id="fly"></div><div class="stamp" id="stamp">ASSIGNED TO THIS WINDOW</div>
+ <div class="cap2" id="cap2">Double-click to edit. <b>Drag onto a window to assign.</b></div></div>
+<div class="scene" id="st" style="display:none"><div class="tag"><i></i>DAVE IS NOT ALONE (4)</div><div class="mono" id="sth">The software is stuck in the past. The people are stuck with it.</div>
+ <div class="stats"><div class="stat" id="st1"><div class="dot num red">80%</div><div class="what">of US federal IT spend keeps existing systems running</div><div class="src">GAO · of $100bn+ a year</div></div>
+ <div class="stat" id="st2"><div class="dot num">43%</div><div class="what">of banking systems still run on COBOL</div><div class="src">Reuters estimate, via IEEE Spectrum</div></div>
+ <div class="stat" id="st3"><div class="dot num">2/3</div><div class="what">of businesses still key invoices in by hand</div><div class="src">AP industry surveys (vendor-run)</div></div></div>
+ <div class="bot flat" style="--s:110px;right:190px;top:760px" id="bs1"></div><div class="say" style="right:150px;top:890px" id="ss1">same, dave. same.</div></div>
+<script src="work/gsap.min.js"></script><script>
+document.querySelectorAll('.bot').forEach(b=>b.innerHTML='<s><u></u><u></u></s>');
+document.querySelectorAll('[data-split]').forEach(el=>{el.innerHTML=el.innerHTML.split(/ (?![^<]*>)/).map(w=>'<span class="w">'+w+' </span>').join('')});
+const q=new URLSearchParams(location.search),which=q.get('scene')||'intro',t=parseFloat(q.get('t')||'0');
+const tl=gsap.timeline({paused:true});
+function show(id,at,until){tl.set('#'+id,{display:'flex'},at);tl.set('#'+id,{display:'none'},until)}
+function words(id,at,stagger){tl.from('#'+id+' [data-split] .w',{y:60,opacity:0,duration:.42,ease:'back.out(1.7)',stagger:stagger||.07},at)}
+function out(id,at){tl.to('#'+id,{opacity:0,duration:.25,ease:'power2.in'},at)}
+function bot(id,at,say){tl.from('#'+id,{scale:0,rotation:-40,duration:.5,ease:'back.out(2.4)'},at);tl.to('#'+id,{y:-16,duration:.7,yoyo:true,repeat:9,ease:'sine.inOut'},at+.5);
+ tl.to('#'+id+' u',{scaleY:.12,duration:.07,yoyo:true,repeat:1,transformOrigin:'50% 50%'},at+1.3);if(say)tl.from('#'+say,{scale:0,opacity:0,duration:.3,ease:'back.out(2)'},at+.55)}
+if(which==='stats'){
+ show('st',0,99);tl.from('#sth',{opacity:0,y:30,duration:.4},.1);
+ [['st1',.6],['st2',3.4],['st3',6.2]].forEach(([id,at])=>{tl.from('#'+id+' .num',{scale:2.2,opacity:0,duration:.45,ease:'expo.out',transformOrigin:'0% 60%'},at);tl.from('#'+id+' .what',{opacity:0,y:24,duration:.35},at+.3);tl.from('#'+id+' .src',{opacity:0,duration:.3},at+.6)});
+ bot('bs1',7.2,'ss1');
+}else if(which==='shelf'){
+ show('sh',0,99);
+ tl.from('#shelf',{scaleX:0,opacity:0,duration:.5,ease:'back.out(1.5)',transformOrigin:'0% 50%'},.1);
+ tl.from('#shelf .slot',{y:40,opacity:0,duration:.35,ease:'back.out(2)',stagger:.08},.35);
+ tl.to('#shelf .slot .bot',{y:-10,duration:.6,yoyo:true,repeat:11,ease:'sine.inOut',stagger:.1},1.0);
+ tl.from('#file',{x:-60,opacity:0,duration:.45,ease:'power3.out'},1.3);tl.from('#file .ln',{opacity:0,x:-20,duration:.22,stagger:.16},1.6);
+ tl.from('#eq',{opacity:0,scale:.6,duration:.35,ease:'back.out(2)'},2.2);
+ tl.from('#win',{x:60,opacity:0,duration:.45,ease:'power3.out'},2.7);
+ tl.set('#fly',{x:358,y:196,opacity:0},0);tl.set('#fly',{opacity:1},3.5);tl.to('#src',{opacity:.25,duration:.2},3.5);
+ tl.to('#fly',{x:1330,y:384,rotation:360,duration:.9,ease:'power2.inOut'},3.5);tl.to('#fly',{scaleY:.8,scaleX:1.15,duration:.1,yoyo:true,repeat:1},4.4);
+ tl.to('#win',{borderColor:'#ff2a2a',boxShadow:'0 0 40px #ff2a2a88',duration:.3},4.4);tl.to('#win .bar',{borderColor:'#ff2a2a',duration:.3},4.4);
+ tl.from('#stamp',{scale:0,opacity:0,duration:.35,ease:'back.out(2.4)'},4.7);tl.from('#cap2',{opacity:0,y:20,duration:.4},.9);
+}else if(which==='intro'){
+ show('i1',0,3.3);words('i1',.15);tl.from('#r1',{x:-80,opacity:0,duration:.45,ease:'back.out(1.6)'},.75);bot('b1',.9,'s1');bot('b1b',1.3);out('i1',3.05);
+ show('i2',3.3,6.7);words('i2',3.4);tl.from('#r2',{scale:1.7,opacity:0,duration:.35,ease:'expo.out',transformOrigin:'0% 50%'},3.95);tl.fromTo('#r2',{x:0},{x:16,duration:.06,repeat:5,yoyo:true,ease:'none'},4.35);bot('b2',4.3,'s2');bot('b2b',4.6);bot('b2c',4.9);out('i2',6.45);
+ show('i3',6.7,99);words('i3',6.8,.05);tl.to('#i3 .mono',{opacity:.4,duration:.3},7.9);
+ tl.from('#ca1',{y:90,opacity:0,duration:.45,ease:'back.out(1.6)'},7.95);tl.from('#ca2',{scale:1.9,opacity:0,duration:.4,ease:'expo.out',transformOrigin:'0% 50%'},8.4);
+ bot('b3',8.3,'s3');bot('b3b',8.7);bot('b3c',9.0);tl.to('#b3 u',{x:10,duration:.3,yoyo:true,repeat:5,ease:'sine.inOut'},8.9);
+}else{
+ show('o1',0,3.4);words('o1',.1);['p1','p2','p3'].forEach((p,i)=>tl.from('#'+p,{scale:0,opacity:0,duration:.4,ease:'back.out(2.3)'},.8+i*.45));tl.to('#p3',{scale:1.08,duration:.22,yoyo:true,repeat:1},2.4);bot('b4',1.2,'s4');bot('b4b',1.7);out('o1',3.15);
+ show('o2',3.4,6.6);words('o2',3.5);tl.from('#r5',{x:-80,opacity:0,duration:.45,ease:'back.out(1.6)'},3.95);bot('b5',4.3,'s5');bot('b5b',4.7);out('o2',6.35);
+ show('o3',6.6,99);words('o3',6.7);tl.from('#foot',{opacity:0,y:20,duration:.4},7.6);bot('b6',7.0);bot('b6b',7.25,'s6');bot('b6c',7.5);
+}
+tl.seek(t,false);document.title='ready';
+</script></body></html>

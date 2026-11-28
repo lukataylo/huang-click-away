@@ -10,6 +10,7 @@ struct DraggableDot: NSViewRepresentable {
     func makeNSView(context: Context) -> DotDragView {
         let view = DotDragView(color: agent.color)
         view.onDrop = onDrop; view.onClick = onClick; view.onHover = onHover; view.upsideDown = upsideDown; view.mood = mood
+        view.onDoubleClick = { AgentStore.editSkill(agent.id) }
         view.setAccessibilityLabel(agent.name)
         return view
     }
@@ -27,12 +28,43 @@ struct RosterView: View {
                     VStack(spacing: 3) {
                         DraggableDot(agent: agent, onDrop: { app.attach(agent, at: $0) }, onClick: { app.attachToFrontmost(agent) }, onHover: { app.highlight($0, agent: agent) })
                             .frame(width: 40, height: 40)
-                        Text(agent.name).font(.system(size: 9, weight: .medium, design: .rounded))
+                        Text(agent.name).font(.system(size: 9, weight: .medium, design: .rounded)).lineLimit(1).fixedSize()
                     }
                     .frame(width: 48)
-                    .help("\(agent.name) · \(agent.summary)")
+                    .help("\(agent.name) · \(agent.summary) · double-click to edit its skill")
                     .accessibilityLabel(agent.name)
+                    .contextMenu {
+                        Text("\(agent.name) is \(agent.id).md")
+                        Button("Edit skill…", systemImage: "doc.text") { AgentStore.editSkill(agent.id) }
+                        Button("Show all skill files", systemImage: "folder") { AgentStore.revealSkills() }
+                        if agent.learned { Button("Remove \(agent.name)", systemImage: "trash") { app.removeLearned(agent) } }
+                        else { Button("Reset skill to original", systemImage: "arrow.uturn.backward") { AgentStore.resetSkill(agent.id) } }
+                    }
                 }
+                Divider().frame(height: 44)
+                // Watch: record a task once and get a new agent that can take it over.
+                VStack(spacing: 3) {
+                    Button(action: app.toggleWatching) { WatchEye(watching: app.watching, learning: app.learning, since: app.watchStarted) }
+                        .buttonStyle(.plain)
+                    WatchLabel(watching: app.watching, learning: app.learning, since: app.watchStarted)
+                }
+                .frame(width: 52)
+                .help("Watch me do a task once, then create an agent that can take it over")
+            }
+            if let offer = app.offer {
+                // The same routine has been done twice: offer to take it from here.
+                HStack(spacing: 8) {
+                    Image(systemName: "sparkles").foregroundStyle(.orange)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("You've done this twice: \(offer)").font(.system(size: 11.5, weight: .semibold)).lineLimit(1)
+                        Text("I can turn it into an agent and finish the rest.").font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1)
+                    }.layoutPriority(-1)
+                    Spacer(minLength: 6)
+                    Button("Not now") { app.declineOffer() }
+                    Button("Take over") { app.finishWatching(takeOver: true) }.buttonStyle(.borderedProminent).tint(.orange)
+                }
+                .controlSize(.small).padding(.horizontal, 10).padding(.vertical, 7)
+                .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
             HStack(spacing: 5) {
                 Circle().fill(app.runnerOnline ? (app.runnerMode == "mock" ? Color.orange : Color.green) : Color.red).frame(width: 5, height: 5)
@@ -79,6 +111,8 @@ final class BubbleState: ObservableObject {
     @Published var steer = ""
     @Published var reply = ""
     @Published var cardVisible = false
+    /// The same run on the H platform.
+    @Published var viewURL: URL?
     @Published var peeking = false
     @Published var window: WindowContext?
     let agent: AgentDefinition
@@ -113,10 +147,11 @@ struct PerchedDot: View {
             .contextMenu {
                 Text("\(state.agent.name) · \(state.status.isEmpty ? state.agent.summary : state.status)")
                 Button(state.expanded ? "Hide task" : "Give a task", action: toggle)
+                Button("Edit skill (\(state.agent.id).md)…") { AgentStore.editSkill(state.agent.id) }
                 Divider()
                 Button("Dismiss \(state.agent.name)", systemImage: "xmark.circle", action: dismiss)
             }
-            .help("\(state.agent.name) · \(state.agent.summary) · click to give a task, right-click for controls")
+            .help("\(state.agent.name) · \(state.agent.summary) · click to give a task, double-click to edit its skill")
     }
 }
 
@@ -133,6 +168,8 @@ struct TaskBubble: View {
                 .onSubmit { if !state.busy { submit() } }
                 // Borderless non-activating panels can drop the field editor's Return action.
                 .onKeyPress(.return) { if !state.busy { submit() }; return .handled }
+            Button { AgentStore.editSkill(state.agent.id) } label: { Image(systemName: "doc.text").font(.system(size: 11)) }
+                .buttonStyle(.plain).foregroundStyle(.secondary).help("This agent is \(state.agent.id).md · click to edit its skill")
             if state.busy { ProgressView().controlSize(.mini) }
             else {
                 Button(action: submit) { Image(systemName: "arrow.up.circle.fill").font(.system(size: 15)) }
@@ -170,6 +207,12 @@ struct RunCard: View {
                     Text(subtitle).font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer()
+                if let url = state.viewURL {
+                    Button { NSWorkspace.shared.open(url) } label: {
+                        Text("H ↗").font(.system(size: 10, weight: .bold)).padding(.horizontal, 6).padding(.vertical, 2)
+                            .background(Color.primary.opacity(0.08), in: Capsule())
+                    }.buttonStyle(.plain).help("Replay this run, screenshot by screenshot, on the H platform")
+                }
                 if state.busy && state.pending == nil { ProgressView().controlSize(.small) }
                 Button(action: close) { Image(systemName: "xmark").font(.system(size: 10, weight: .semibold)) }
                     .buttonStyle(.plain).foregroundStyle(.secondary).help(state.busy ? "Hide (the agent keeps working)" : "Close")
@@ -199,7 +242,7 @@ struct RunCard: View {
     }
 
     private var subtitle: String {
-        let place = state.agent.backend == .cloud ? "cloud browser" : (state.window?.appName ?? "this window")
+        let place = state.agent.backend == .cloud ? "H cloud browser" : "H computer use on " + (state.window?.appName ?? "this window")
         let steps = state.steps.isEmpty ? "" : " · step \(state.steps.count)"
         return "\(state.status.isEmpty ? "Ready" : state.status)\(steps) · \(place)"
     }
@@ -270,5 +313,56 @@ struct WindowGlow: View {
             .strokeBorder(Color(nsColor: color), lineWidth: 3)
             .shadow(color: Color(nsColor: color).opacity(0.9), radius: 7)
             .padding(8)
+    }
+}
+
+/// The Watch control. Idle: a calm eye. Watching: a red eye that looks around inside expanding sonar rings.
+struct WatchEye: View {
+    let watching: Bool
+    let learning: Bool
+    let since: Date
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !watching && !learning)) { context in
+            let t = context.date.timeIntervalSince(since)
+            ZStack {
+                if watching {
+                    ForEach(0..<3, id: \.self) { ring in
+                        let phase = (t * 0.7 + Double(ring) / 3).truncatingRemainder(dividingBy: 1)
+                        Circle().stroke(Color.red.opacity(0.55 * (1 - phase)), lineWidth: 1.5)
+                            .frame(width: 22 + 22 * phase, height: 22 + 22 * phase)
+                    }
+                }
+                Circle().fill(watching ? Color.red : learning ? Color.orange : Color.primary.opacity(0.08)).frame(width: 30, height: 30)
+                if learning {
+                    Image(systemName: "sparkles").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                        .rotationEffect(.degrees(t * 90))
+                } else {
+                    // An eye whose pupil sweeps side to side while it watches.
+                    ZStack {
+                        Ellipse().fill(watching ? Color.white : Color.red.opacity(0.9)).frame(width: 18, height: 11)
+                        Circle().fill(watching ? Color.red : Color.white).frame(width: 7, height: 7)
+                            .offset(x: watching ? sin(t * 2.6) * 4 : 0)
+                        Circle().fill(watching ? Color.black.opacity(0.75) : Color.red).frame(width: 3, height: 3)
+                            .offset(x: watching ? sin(t * 2.6) * 4 : 0)
+                    }
+                    .scaleEffect(y: watching && t.truncatingRemainder(dividingBy: 3.4) > 3.25 ? 0.15 : 1)
+                }
+            }
+            .frame(width: 44, height: 40)
+        }
+    }
+}
+
+struct WatchLabel: View {
+    let watching: Bool
+    let learning: Bool
+    let since: Date
+    var body: some View {
+        TimelineView(.periodic(from: since, by: 1)) { context in
+            let seconds = max(0, Int(context.date.timeIntervalSince(since)))
+            Text(learning ? "Learning…" : watching ? String(format: "Stop %d:%02d", seconds / 60, seconds % 60) : "Watch")
+                .font(.system(size: 9, weight: watching ? .bold : .medium, design: .rounded)).monospacedDigit()
+                .foregroundStyle(watching ? Color.red : Color.primary)
+        }
     }
 }

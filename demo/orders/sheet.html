@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Tally — Orders</title><style>
+*{box-sizing:border-box}body{margin:0;font:13px -apple-system,"Segoe UI",sans-serif;color:#1f2328;background:#fff}
+.top{background:#1d6f42;color:#fff;padding:9px 14px;display:flex;align-items:center;gap:12px}.top b{font-size:15px}.top span{opacity:.85}
+.top button{margin-left:auto;font:inherit;border:1px solid rgba(255,255,255,.6);background:transparent;color:#fff;border-radius:5px;padding:4px 10px;cursor:pointer}
+.fx{display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid #d0d7de;background:#f6f8fa}.fx #ref{width:54px;font-weight:700;text-align:center}.fx #val{flex:1;color:#57606a}
+table{border-collapse:collapse;width:100%}th{background:#f6f8fa;border:1px solid #d0d7de;font-weight:600;padding:5px 6px;font-size:12px;color:#57606a}
+td{border:1px solid #d0d7de;padding:0}td.n{background:#f6f8fa;color:#57606a;text-align:center;width:34px;font-size:12px}
+td input{width:100%;border:0;padding:8px 7px;font:inherit;background:transparent;outline:0}td input:focus{box-shadow:inset 0 0 0 2px #1d6f42}
+tr.h td input{font-weight:700;background:#eaf5ee}td.t input{background:#fafbfc;color:#57606a}
+.foot{padding:8px 12px;color:#57606a;border-top:1px solid #d0d7de;display:flex;gap:16px}.foot b{color:#1d6f42}
+</style></head><body>
+<div class="top"><b>Tally</b><span>Orders.tally · Sheet 1</span><button onclick="resetAll()">Reset sheet</button></div>
+<div class="fx"><div id="ref">A1</div><div>fx</div><div id="val"></div></div>
+<table id="grid"></table><div class="foot"><span id="count"></span><span id="sum"></span><span>Total = Qty × Unit price, calculated automatically</span></div>
+<script>
+const COLS=['Order ID','Date','Company','Contact','Item','Qty','Unit price (£)','Total (£)'],L='ABCDEFGH',ROWS=14;
+const SEED=[['PO-7776','20 Nov 2026','Acme Logistics','Rahul Mehta','Lumbar Cushion, Judgemental','30','18'],['PO-7777','21 Nov 2026','Nordvik Freight','Hannah Lindqvist','Standing Desk, Reluctant','2','410'],['PO-7778','24 Nov 2026','Atelier Nord','Chloé Bernard','Throne 3000 Executive Chair','1','249'],['PO-7779','25 Nov 2026','Brightwave','Daniel Okafor','Footrest, Smug Edition','4','39'],['PO-7780','26 Nov 2026','Helios Energy','Sofia Marchetti','Coat Stand, Lonely','1','65']];
+let data=JSON.parse(localStorage.getItem('tally')||'null')||SEED.map(r=>r.slice());
+function save(){localStorage.setItem('tally',JSON.stringify(data));stats()}
+function stats(){const rows=data.filter(r=>r&&r.some(v=>v&&v.trim()));let sum=0;rows.forEach(r=>sum+=(+r[5]||0)*(+r[6]||0));const last=rows[rows.length-1]||[];
+document.getElementById('count').innerHTML='<b>'+rows.length+'</b> orders';document.getElementById('sum').innerHTML='Sum of totals: <b>£'+sum.toLocaleString()+'</b>';
+document.title='Tally — Orders — '+rows.length+' rows — last: '+[last[0],last[2],last[4],'qty '+last[5],'£'+last[6]].join(' | ')}
+function build(){let h='<tr><th></th>'+[...L].map(c=>'<th>'+c+'</th>').join('')+'</tr><tr class="h"><td class="n">1</td>'+COLS.map(c=>'<td><input value="'+c+'" readonly tabindex="-1"></td>').join('')+'</tr>';
+for(let r=0;r<ROWS;r++){const row=data[r]||[];h+='<tr><td class="n">'+(r+2)+'</td>';for(let c=0;c<7;c++)h+='<td><input data-r="'+r+'" data-c="'+c+'" value="'+(row[c]||'').replace(/"/g,'&quot;')+'"></td>';
+h+='<td class="t"><input readonly tabindex="-1" id="t'+r+'" value="'+tot(row)+'"></td></tr>'}document.getElementById('grid').innerHTML=h;stats()}
+function tot(row){return row&&row[5]&&row[6]&&!isNaN(row[5]*row[6])?String(row[5]*row[6]):''}
+document.addEventListener('input',e=>{const i=e.target;if(i.dataset.r===undefined)return;const r=+i.dataset.r,c=+i.dataset.c;(data[r]=data[r]||[])[c]=i.value;document.getElementById('t'+r).value=tot(data[r]);document.getElementById('val').textContent=i.value;save()});
+document.addEventListener('focusin',e=>{const i=e.target;if(i.dataset.r===undefined)return;document.getElementById('ref').textContent=L[+i.dataset.c]+(+i.dataset.r+2);document.getElementById('val').textContent=i.value});
+document.addEventListener('keydown',e=>{const i=e.target;if(i.dataset.r===undefined)return;if(e.key==='Enter'){e.preventDefault();const n=document.querySelector('input[data-r="'+(+i.dataset.r+1)+'"][data-c="0"]');if(n)n.focus();else i.blur()}});
+if(location.hash==='#reset'){data=SEED.map(r=>r.slice());localStorage.setItem('tally',JSON.stringify(data))}
+function resetAll(){data=SEED.map(r=>r.slice());save();build()}
+build();</script></body></html>

@@ -31,11 +31,13 @@ enum SidecarClient {
         return json
     }
 
-    /// Returns (reachable, mode, notes in the case file) where mode is "live" or "mock".
-    static func health() async -> (Bool, String, Int) {
-        guard let json = try? await call("/health", timeout: 2) else { return (false, "", 0) }
-        return (true, json["mode"] as? String ?? "live", json["case"] as? Int ?? 0)
-    }
+    /// The runner's state: mode ("live" or "mock"), case-file size, and what Watch has seen. Nil when unreachable.
+    static func health() async -> [String: Any]? { try? await call("/health", timeout: 2) }
+
+    static func startWatching() async throws { _ = try await call("/record/start", body: [:]) }
+
+    /// Stops watching and returns the skill written from the recording: name, summary, example, skill.
+    static func stopWatching() async throws -> [String: Any] { try await call("/record/stop", body: [:], timeout: 200) }
 
     /// Forgets the shared case file so the next customer starts clean.
     static func clearCase() async { _ = try? await call("/case/clear", body: [:]) }
@@ -46,8 +48,9 @@ enum SidecarClient {
             "x": window.bounds.minX, "y": window.bounds.minY, "w": window.bounds.width, "h": window.bounds.height,
             "screen_w": screen.width, "screen_h": screen.height]
         if let url { info["url"] = url }
-        let json = try await call("/sessions", body: ["agent_id": agent.id, "name": agent.name, "skill": agent.skillText,
-            "backend": agent.backend.rawValue, "task": task, "window": info], timeout: 30)
+        // The skill file is read now, so an edit made a moment ago already applies.
+        let json = try await call("/sessions", body: ["agent_id": agent.id, "name": agent.name, "skill": AgentStore.skill(agent.id),
+            "backend": agent.backend.rawValue, "scope": agent.scope, "task": task, "window": info], timeout: 30)
         guard let id = json["id"] as? String else { throw AppError.message("The agent runner did not start a session.") }
         return id
     }

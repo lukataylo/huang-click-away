@@ -1,0 +1,9 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:1920px;height:150px;overflow:hidden;background:#000;color:#fff}
+.b{height:150px;display:flex;align-items:center;padding:0 60px;gap:26px;border-top:3px dotted #fff}
+.n{font:700 30px ui-monospace,Menlo,monospace;color:#fff;background:#ff2a2a;border-radius:999px;width:58px;height:58px;display:flex;align-items:center;justify-content:center;flex:none}
+.t{font:700 38px ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.03em;text-transform:uppercase}.t em{font-style:normal;color:#ff2a2a}
+.s{margin-left:auto;font:500 22px ui-monospace,Menlo,monospace;letter-spacing:.14em;color:#8a8a8a;text-transform:uppercase;white-space:nowrap}
+.bot{flex:none;width:64px;height:64px;border-radius:36%;background:#f2f2f2;position:relative}.bot s{position:absolute;inset:13%;border-radius:30%;background:#000;display:flex;align-items:center;justify-content:center;gap:14%}
+.bot s u{display:block;width:20%;height:38%;border-radius:2px;background:radial-gradient(circle,#fff 46%,transparent 50%) 0 0/4px 4px}.bot.w s u:last-child{height:8%}.bot.f s u{height:9%}.bot.r s u{background:radial-gradient(circle,#ff2a2a 46%,transparent 50%) 0 0/4px 4px}
+</style></head><body><div class="b"><span class="n" id="n"></span><span class="t" id="t"></span><span class="s" id="s"></span><span class="bot" id="bot"><s><u></u><u></u></s></span></div>
+<script>const q=new URLSearchParams(location.search);n.textContent=q.get('n');t.innerHTML=q.get('t');s.textContent=q.get('s')||'';bot.className='bot '+({1:'f',2:'r',3:'w',4:'r',5:'w'}[q.get('n')]||'')</script></body></html>

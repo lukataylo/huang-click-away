@@ -32,6 +32,9 @@ final class DotDragView: NSView {
     var onHover: ((NSPoint?) -> Void)?
     var onDrop: ((NSPoint) -> Void)?
     var onClick: (() -> Void)?
+    /// Double-click opens the agent's skill; a single click waits a beat to be sure it is not the first half of one.
+    var onDoubleClick: (() -> Void)?
+    private var pendingClick: DispatchWorkItem?
     private var didDrag = false
     private var downPoint = NSPoint.zero
     /// Full-screen perch: the robot hangs from the top edge.
@@ -151,7 +154,13 @@ final class DotDragView: NSView {
         onHover?(nil)
         // Defer: a drop can close the panel that is still dispatching this event.
         let point = NSEvent.mouseLocation, drop = onDrop, click = onClick, dragged = didDrag
-        DispatchQueue.main.async { if dragged { drop?(point) } else { click?() } }
+        pendingClick?.cancel(); pendingClick = nil
+        if dragged { DispatchQueue.main.async { drop?(point) }; return }
+        if event.clickCount >= 2, let open = onDoubleClick { DispatchQueue.main.async { open() }; return }
+        guard onDoubleClick != nil else { DispatchQueue.main.async { click?() }; return }
+        let work = DispatchWorkItem { click?() }
+        pendingClick = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + NSEvent.doubleClickInterval, execute: work)
     }
 }
 

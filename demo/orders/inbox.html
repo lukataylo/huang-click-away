@@ -1,0 +1,23 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Mail — Orders inbox</title><style>
+*{box-sizing:border-box}body{margin:0;font:13.5px/1.45 -apple-system,"Segoe UI",sans-serif;color:#201f1e;background:#fff;height:100vh;display:flex;flex-direction:column}
+.top{background:#0f6cbd;color:#fff;padding:10px 16px}.top b{font-size:15px}.top span{opacity:.85;margin-left:10px}
+.wrap{flex:1;display:flex;min-height:0}.list{width:290px;border-right:1px solid #e1dfdd;overflow:auto}
+.it{padding:11px 14px;border-bottom:1px solid #edebe9;cursor:pointer}.it.on{background:#e5f1fb;border-left:3px solid #0f6cbd}.it b{display:block}.it .s{font-weight:600}.it.done{opacity:.55}.it.done .s{text-decoration:line-through}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:1px 7px;margin-top:4px}.new{background:#fff4ce;color:#835b00}.ok{background:#dff6dd;color:#107c10}
+.read{flex:1;padding:20px 24px;overflow:auto}.read h1{font-size:18px;margin:0 0 8px}.meta{color:#605e5c;border-bottom:1px solid #edebe9;padding-bottom:10px;margin-bottom:14px}
+.read p{margin:0 0 10px}.box{background:#f8f8f8;border:1px solid #e1dfdd;border-radius:7px;padding:12px 14px;margin:12px 0;font-size:14px;line-height:1.7}
+button{font:inherit;font-weight:600;padding:8px 14px;border-radius:6px;border:1px solid #0f6cbd;background:#0f6cbd;color:#fff;cursor:pointer}button:disabled{background:#dff6dd;border-color:#dff6dd;color:#107c10}
+</style></head><body><div class="top"><b>Mail</b><span>orders@sithappens.example · Orders inbox</span></div>
+<div class="wrap"><div class="list" id="list"></div><div class="read" id="read"></div></div>
+<script>
+const mails=[
+{f:'Sofia Marchetti',s:'Order: chairs for the new boardroom',po:'PO-7781',d:'28 Nov 2026',co:'Helios Energy',c:'Sofia Marchetti',i:'Throne 3000 Executive Chair',q:'12',u:'249',b:['Hello,','The board has agreed that standing meetings were a mistake. Please send the following.'],e:'Kind regards, Sofia'},
+{f:'Maureen (Accounts)',s:'Order: something for Clive',po:'PO-7782',d:'28 Nov 2026',co:'Crumb & Sons Biscuits',c:'Maureen Pettigrew',i:'Lumbar Cushion, Judgemental',q:'1',u:'18',b:['To whom it may concern,','Clive (my chair) needs a cushion. Just the one. I cannot stress this enough: ONE.'],e:'Maureen'},
+{f:'Dave from IT',s:'Order: fridge security',po:'PO-7783',d:'28 Nov 2026',co:'Sit Happens Ltd',c:'Dave Okonkwo',i:'Coat Stand, Lonely',q:'3',u:'65',b:['All,','Following the yoghurt incident I am placing three coat stands around the fridge as a deterrent.'],e:'Dave'}];
+let cur=0,done=JSON.parse(localStorage.getItem('logged')||'[]');
+function list(){document.getElementById('list').innerHTML=mails.map((m,i)=>`<div class="it ${i===cur?'on':''} ${done.includes(i)?'done':''}" onclick="cur=${i};list()"><b>${m.f}</b><div class="s">${m.s}</div><span class="tag ${done.includes(i)?'ok':'new'}">${done.includes(i)?'Logged':'New order'}</span></div>`).join('');
+const m=mails[cur];document.getElementById('read').innerHTML=`<h1>${m.s}</h1><div class="meta"><b>${m.f}</b> · ${m.d}</div>${m.b.map(p=>`<p>${p}</p>`).join('')}<div class="box"><b>PO number:</b> ${m.po}<br><b>Date:</b> ${m.d}<br><b>Company:</b> ${m.co}<br><b>Contact:</b> ${m.c}<br><b>Item:</b> ${m.i}<br><b>Quantity:</b> ${m.q}<br><b>Unit price:</b> £${m.u}</div><p>${m.e}</p><button ${done.includes(cur)?'disabled':''} onclick="mark()">${done.includes(cur)?'✓ Logged in the order sheet':'Mark as logged'}</button>`;
+document.title='Mail — Orders inbox — '+(mails.length-done.length)+' new — logged: '+done.map(i=>mails[i].po).join(',')}
+function mark(){if(!done.includes(cur))done.push(cur);localStorage.setItem('logged',JSON.stringify(done));list()}
+if(location.hash==='#reset'){done=[];localStorage.removeItem('logged')}
+list();</script></body></html>

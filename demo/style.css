@@ -1,0 +1,20 @@
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#1c2330;background:#f4f6f9}
+header{display:flex;align-items:center;gap:12px;padding:12px 22px;background:var(--brand);color:#fff}
+header b{font-size:16px}header span{opacity:.8;font-size:12px}header nav{margin-left:auto;font-size:12px;opacity:.85}
+main{max-width:1040px;margin:22px auto;padding:0 22px}
+h1{font-size:20px;margin:0 0 4px}p.sub{margin:0 0 16px;color:#5b6577}
+.card{background:#fff;border:1px solid #e1e6ee;border-radius:10px;padding:16px;margin-bottom:16px}
+table{width:100%;border-collapse:collapse}th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#6a7486;text-align:left;padding:8px 10px;border-bottom:1px solid #e1e6ee}
+td{padding:10px;border-bottom:1px solid #eef1f5;vertical-align:middle}tr:last-child td{border-bottom:0}
+button{font:inherit;font-weight:600;padding:7px 13px;border-radius:7px;border:1px solid #c9d1dd;background:#fff;color:#1c2330;cursor:pointer}
+button.primary{background:var(--brand);border-color:var(--brand);color:#fff}button.danger{background:#fff;border-color:#d9534f;color:#c0392b}
+button:disabled{opacity:.45;cursor:default}
+input,select,textarea{font:inherit;padding:7px 10px;border:1px solid #c9d1dd;border-radius:7px;background:#fff;width:100%}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}
+.ok{background:#e3f6ea;color:#17783c}.bad{background:#fde7e6;color:#b3261e}.warn{background:#fff2d6;color:#8a5a00}.muted{background:#edf0f4;color:#566072}
+.row{display:flex;gap:10px;align-items:center}.grow{flex:1}.right{margin-left:auto}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#14213d;color:#fff;padding:11px 18px;border-radius:9px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25);display:none}
+.log{font-size:12.5px;color:#465064}.log div{padding:5px 0;border-bottom:1px dashed #e4e8ef}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center}
+.modal .card{width:440px;margin:0}.modal h2{margin:0 0 8px;font-size:17px}
+label{display:block;font-size:12px;font-weight:600;color:#566072;margin:10px 0 4px}

@@ -1,0 +1,38 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Mail — Inbox — care@sithappens.example</title><style>
+*{box-sizing:border-box}body{margin:0;font:13.5px/1.45 -apple-system,"Segoe UI",sans-serif;color:#201f1e;background:#faf9f8;height:100vh;display:flex;flex-direction:column}
+.top{background:#0f6cbd;color:#fff;padding:10px 16px;display:flex;gap:14px;align-items:center}.top b{font-size:15px}.top input{flex:1;max-width:420px;border:0;border-radius:5px;padding:6px 10px;font:inherit}
+.bar{background:#f3f2f1;border-bottom:1px solid #e1dfdd;padding:7px 16px;display:flex;gap:8px}
+button{font:inherit;padding:6px 12px;border-radius:5px;border:1px solid #c8c6c4;background:#fff;cursor:pointer}button.p{background:#0f6cbd;border-color:#0f6cbd;color:#fff;font-weight:600}
+.wrap{flex:1;display:flex;min-height:0}.nav{width:170px;border-right:1px solid #e1dfdd;padding:12px 8px;background:#f3f2f1}.nav div{padding:6px 10px;border-radius:5px}.nav .on{background:#dfe9f5;font-weight:600}
+.list{width:330px;border-right:1px solid #e1dfdd;overflow:auto;background:#fff}.it{padding:10px 14px;border-bottom:1px solid #edebe9;cursor:pointer}.it.on{background:#e5f1fb;border-left:3px solid #0f6cbd}.it b{display:block}.it .s{font-weight:600}.it .pv{color:#605e5c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.it .t{float:right;color:#605e5c;font-size:12px}
+.read{flex:1;overflow:auto;padding:20px 26px;background:#fff}.read h1{font-size:19px;margin:0 0 10px}.meta{color:#605e5c;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #edebe9}
+.body p{margin:0 0 11px}.flag{display:inline-block;background:#fde7e9;color:#a4262c;border-radius:4px;padding:1px 7px;font-size:12px;font-weight:600}
+.reply{margin-top:20px;border:1px solid #c8c6c4;border-radius:7px;padding:12px}.reply textarea{width:100%;border:0;outline:0;font:inherit;resize:vertical;min-height:150px}
+.sent{border-left:3px solid #0f6cbd;background:#f3f9fd;padding:8px 12px;margin-top:14px;white-space:pre-wrap}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#201f1e;color:#fff;padding:10px 16px;border-radius:7px;display:none}
+</style></head><body>
+<div class="top"><b>Mail</b><input placeholder="Search"><span style="margin-left:auto">care@sithappens.example</span></div>
+<div class="bar"><button class="p">New mail</button><button>Delete</button><button>Archive</button><button>Move to</button><button>Flag</button></div>
+<div class="wrap"><div class="nav"><div class="on">Inbox · 4</div><div>Drafts <span id="dc"></span></div><div>Sent items</div><div>Junk (it's all chairs)</div><div>Archive</div></div>
+<div class="list" id="list"></div><div class="read" id="read"></div></div><div id="toast"></div>
+<script>
+const mails=[
+{f:'Barnaby Crumb',a:'barnaby.crumb@crumbandsons.example',s:'URGENT: I ordered ONE chair. I now own ONE HUNDRED.',t:'10:52',flag:1,b:[
+'Dear Sit Happens,',
+'On 12 November I ordered one (1) Throne 3000 Executive Chair for Maureen in Accounts, who has a bad back and a worse temper. The order number is ORD-2041.',
+'This morning a lorry delivered one hundred (100) chairs. They are in reception. They are in the corridor. Two are in the lift, and the lift now only goes sideways. We are a biscuit company of eleven people. Each of us could sit on nine chairs and there would still be one left over for the dog.',
+'I see we have also been charged £24,900. Our entire annual biscuit-tin budget is £600.',
+'I tried to cancel on your customer portal, but after I typed my password fourteen times (with increasing force) it locked me out. My login is barnaby.crumb@crumbandsons.example.',
+'Please: (1) take 99 chairs away, (2) refund us for 99 chairs, (3) let me back into the portal. Maureen would like to keep hers. She has named it Clive.',
+'Yours, surrounded,','Barnaby Crumb','Facilities Manager, Crumb & Sons Biscuits',
+'P.S. I am not the Barnaby Crumble from Crumble & Daughters Bakery. He actually wanted a hundred chairs. We have spoken. He is unbearable about it.']},
+{f:'Maureen (Accounts)',a:'maureen@crumbandsons.example',s:'Re: Clive',t:'10:58',b:['Do not let them take Clive.','M.']},
+{f:'Facilities',a:'facilities@sithappens.example',s:'Your parking space has been reassigned to a plant',t:'09:30',b:['Hi all,','Following the wellbeing survey, bay 14 will now be occupied by a ficus. Please do not park on the ficus.','Thanks, Facilities']},
+{f:'Dave from IT',a:'dave@sithappens.example',s:'RE: RE: RE: FW: RE: who took my yoghurt',t:'Yesterday',b:['Replying all again so everyone has visibility: it was strawberry, it was labelled, and I have access to the door logs.','Dave']},
+{f:'People Team',a:'people@sithappens.example',s:'Mandatory Fun: Thursday 4pm',t:'Yesterday',b:['Attendance at Fun is compulsory. Fun will be recorded for quality and training purposes.']}];
+let cur=0;const sent={};
+function list(){document.getElementById('list').innerHTML=mails.map((m,i)=>`<div class="it ${i===cur?'on':''}" onclick="cur=${i};list()"><span class="t">${m.t}</span><b>${m.f}</b><div class="s">${m.s}</div><div class="pv">${m.b[1]||m.b[0]}</div></div>`).join('');read()}
+function read(){const m=mails[cur];document.getElementById('read').innerHTML=`<h1>${m.s} ${m.flag?'<span class="flag">High importance</span>':''}</h1><div class="meta"><b>${m.f}</b> &lt;${m.a}&gt;<br>To: Customer Care · Today ${m.t}</div><div class="body">${m.b.map(p=>`<p>${p}</p>`).join('')}</div>${(sent[cur]||[]).map(x=>`<div class="sent"><b>${x.k}</b>\n${x.v.replace(/</g,'&lt;')}</div>`).join('')}<div class="reply"><div style="color:#605e5c;margin-bottom:6px">Reply to ${m.f}</div><textarea id="r" placeholder="Write your reply…"></textarea><div style="display:flex;gap:8px;margin-top:8px"><button class="p" onclick="go('Sent reply')">Send</button><button onclick="go('Saved draft')">Save draft</button></div></div>`}
+function go(k){const v=document.getElementById('r').value.trim();if(!v){toast('Nothing to '+(k[1]==='e'?'send':'save'));return}(sent[cur]=sent[cur]||[]).push({k,v});toast(k==='Sent reply'?'Reply sent to '+mails[cur].a:'Draft saved');read()}
+function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',5000)}
+list();</script></body></html>

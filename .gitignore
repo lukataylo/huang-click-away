@@ -1,0 +1,11 @@
+.build/
+.swiftpm/
+dist/
+.env*
+!.env.example
+sidecar/.venv/
+__pycache__/
+.DS_Store
+Sources/
+scripts/
+*(working copy)*

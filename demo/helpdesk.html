@@ -1,0 +1,14 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Frontdesk — Ticket #48213</title><link rel="stylesheet" href="style.css"><style>:root{--brand:#6b3fd4}.msg{border-left:3px solid #d9dfe9;padding:6px 12px;margin:10px 0}.msg.me{border-color:var(--brand);background:#f7f4ff}</style></head><body>
+<header><b>Frontdesk</b><span>Support inbox</span><nav><u>Tickets</u> · Customers · Macros · Reports</nav></header>
+<main><h1>#48213 · Can't sign in and charged twice</h1><p class="sub">Jane Whitfield · jane.whitfield@acme-logistics.com · Acme Logistics · <span id="status" class="pill warn">Open</span> <span class="pill bad">High priority</span></p>
+<div class="card" id="thread"><div class="msg"><b>Jane Whitfield</b> · today 10:52<br>Hi, I've been locked out of my account since Thursday. I tried my password a few times and now it just says "account locked". I have a shipment report due today. Also, our finance team says we were charged twice for November (invoices 1042 and 1043, £480 each). Can you sort both out please? Thanks, Jane</div></div>
+<div class="card"><label style="margin-top:0">Reply to customer</label><textarea id="reply" rows="7" placeholder="Write your reply…"></textarea>
+<div class="row" style="margin-top:12px"><button class="primary" onclick="send()">Send reply</button><button onclick="note()">Save as internal note</button><select id="st" style="width:170px" class="right"><option>Open</option><option>Pending customer</option><option>Solved</option></select><button onclick="setS()">Update status</button></div></div>
+<div class="card"><b>Activity</b><div id="log" class="log"></div></div></main><div class="toast" id="toast"></div>
+<script src="common.js"></script><script>
+function add(kind){const v=document.getElementById('reply').value.trim();if(!v){toast('Write something first');return false}
+const d=document.createElement('div');d.className='msg me';d.innerHTML=`<b>${kind}</b> · just now<br>`;d.appendChild(document.createTextNode(v));document.getElementById('thread').appendChild(d);document.getElementById('reply').value='';return true}
+function send(){if(add('You (public reply)')){log('Reply sent to jane.whitfield@acme-logistics.com');toast('Reply sent to customer')}}
+function note(){if(add('Internal note')){log('Internal note saved');toast('Internal note saved')}}
+function setS(){const s=document.getElementById('st').value;const e=document.getElementById('status');e.textContent=s;e.className='pill '+(s==='Solved'?'ok':s==='Open'?'warn':'muted');log('Status set to '+s);toast('Status: '+s)}
+</script></body></html>

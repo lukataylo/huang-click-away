@@ -1,0 +1,27 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Ledgerline Billing — Invoices</title><link rel="stylesheet" href="style.css"><style>:root{--brand:#c2570c}</style></head><body>
+<header><b>Ledgerline Billing</b><span>Invoices &amp; payments</span><nav>Customers · <u>Invoices</u> · Subscriptions · Payouts</nav></header>
+<main><h1>Invoices</h1><p class="sub">Find a charge, then refund it in full or in part. Refunds return to the original payment method.</p>
+<div class="card"><input id="q" placeholder="Search by customer, email or invoice number" oninput="render()"></div>
+<div class="card"><table><thead><tr><th>Invoice</th><th>Customer</th><th>Date</th><th>Description</th><th>Amount</th><th>Refunded</th><th>Status</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="card"><b>Activity</b><div id="log" class="log"></div></div></main>
+<div class="modal" id="modal"><div class="card"><h2>Refund <span id="mInv"></span></h2><p class="sub" id="mCust"></p>
+<label>Amount (£)</label><input id="amt" type="number" step="0.01"><label>Reason</label><select id="why"><option>Duplicate charge</option><option>Service not delivered</option><option>Goodwill</option><option>Billing error</option></select>
+<label>Internal note</label><textarea id="note" rows="2" placeholder="Visible to staff only"></textarea>
+<div class="row" style="margin-top:14px"><button class="primary" onclick="doRefund()">Issue refund</button><button onclick="closeM()">Cancel</button></div></div></div><div class="toast" id="toast"></div>
+<script src="common.js"></script><script>
+const inv=[
+{id:'INV-1042',c:'Acme Logistics',e:'ap@acme-logistics.com',d:'12 Nov 2026',x:'Team plan · November',a:480,r:0},
+{id:'INV-1043',c:'Acme Logistics',e:'ap@acme-logistics.com',d:'12 Nov 2026',x:'Team plan · November',a:480,r:0},
+{id:'INV-1038',c:'Brightwave',e:'finance@brightwave.io',d:'09 Nov 2026',x:'Starter plan · November',a:96,r:0},
+{id:'INV-1031',c:'Helios Energy',e:'billing@helios-energy.com',d:'02 Nov 2026',x:'Enterprise plan · November',a:2150,r:0},
+{id:'INV-1027',c:'Nordvik Freight',e:'ekonomi@nordvik.se',d:'28 Oct 2026',x:'Team plan · October',a:480,r:480},
+{id:'INV-1019',c:'Atelier Nord',e:'compta@ateliernord.fr',d:'21 Oct 2026',x:'Onboarding package',a:750,r:0}];let cur=null;
+const money=n=>'£'+n.toFixed(2);
+function render(){const q=document.getElementById('q').value.toLowerCase();
+document.getElementById('rows').innerHTML=inv.filter(i=>!q||(i.id+i.c+i.e).toLowerCase().includes(q)).map(i=>{const s=i.r>=i.a?['Refunded','muted']:i.r>0?['Partly refunded','warn']:['Paid','ok'];
+return `<tr><td><b>${i.id}</b></td><td>${i.c}<br><span class="log">${i.e}</span></td><td>${i.d}</td><td>${i.x}</td><td>${money(i.a)}</td><td>${money(i.r)}</td><td><span class="pill ${s[1]}">${s[0]}</span></td><td><button ${i.r>=i.a?'disabled':''} onclick="openR('${i.id}')">Refund</button></td></tr>`}).join('')||'<tr><td colspan="8">No invoices match.</td></tr>'}
+function openR(id){cur=inv.find(i=>i.id===id);document.getElementById('mInv').textContent=cur.id;document.getElementById('mCust').textContent=`${cur.c} · ${money(cur.a)} paid · ${money(cur.a-cur.r)} refundable`;document.getElementById('amt').value=(cur.a-cur.r).toFixed(2);document.getElementById('note').value='';document.getElementById('modal').style.display='flex'}
+function closeM(){document.getElementById('modal').style.display='none'}
+function doRefund(){const v=parseFloat(document.getElementById('amt').value);if(!(v>0)||v>cur.a-cur.r+0.001){toast('Amount must be between £0.01 and '+money(cur.a-cur.r));return}
+cur.r+=v;const r=ref('RF');log(`${r}: refunded ${money(v)} on ${cur.id} (${cur.c}) · ${document.getElementById('why').value}${document.getElementById('note').value?' · note: '+document.getElementById('note').value:''}`);closeM();toast(`Refund ${r} issued: ${money(v)} to ${cur.c}`);render()}
+render();</script></body></html>

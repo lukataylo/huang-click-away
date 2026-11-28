@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Relay CRM — Contacts</title><link rel="stylesheet" href="style.css"><style>:root{--brand:#0f8f7c}main{max-width:1500px}td{padding:6px 4px}td input{font-size:12.5px;padding:5px 6px}</style></head><body>
+<header><b>Relay CRM</b><span>Contacts</span><nav>Dashboard · <u>Contacts</u> · Companies · Deals · Reports</nav></header>
+<main><h1>Contacts <span id="count" class="pill muted"></span></h1><p class="sub">Click a cell to edit it. Tick two rows of the same person and press Merge to combine them.</p>
+<div class="card"><div class="row"><input id="q" class="grow" placeholder="Search contacts" oninput="render()"><button id="mergeBtn" class="primary" onclick="merge()" disabled>Merge selected</button><button class="danger" id="delBtn" onclick="del()" disabled>Delete selected</button></div></div>
+<div class="card"><table><thead><tr><th></th><th>Name</th><th>Company</th><th>Email</th><th>Phone</th><th>Country</th><th>Owner</th><th>Notes</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="card"><b>Change log</b><div id="log" class="log"></div></div></main><div class="toast" id="toast"></div>
+<script src="common.js"></script><script>
+let rows=[
+{id:1,n:'Sofia Marchetti',c:'Helios Energy',e:'sofia.marchetti@helios-energy.com',p:'+44 20 7946 0321',k:'United Kingdom',o:'Dana',t:'Renewal due March'},
+{id:2,n:'sofia marchetti',c:'Helios Energy Ltd',e:'sofia.marchetti@helios-energy.com',p:'',k:'UK',o:'',t:''},
+{id:3,n:'Daniel Okafor',c:'Brightwave',e:'daniel.okafor@brightwave.io',p:'',k:'Nigeria',o:'Lee',t:'Phone on file: +234 803 555 0142'},
+{id:4,n:'Hannah Lindqvist',c:'Nordvik Freight',e:'hannah@nordvik.se',p:'0046 8 123 456 70',k:'sweden',o:'Dana',t:''},
+{id:5,n:'Rahul Mehta',c:'Acme Logistics',e:'rahul.mehta@acme-logistics.com',p:'+91 98765 43210',k:'India',o:'Lee',t:'Champion for expansion deal'},
+{id:6,n:'Rahul Mehta',c:'Acme Logistics',e:'r.mehta@acme-logistics.com',p:'+91 98765 43210',k:'India',o:'Lee',t:''},
+{id:7,n:'Chloé Bernard',c:'Atelier Nord',e:'chloe.bernard@ateliernord.fr',p:'+33 1 84 88 00 12',k:'France',o:'',t:'No owner assigned'}];
+const cols=['n','c','e','p','k','o','t'];let sel=new Set();
+function render(){const q=document.getElementById('q').value.toLowerCase();document.getElementById('count').textContent=rows.length+' records';
+document.getElementById('rows').innerHTML=rows.filter(r=>!q||Object.values(r).join(' ').toLowerCase().includes(q)).map(r=>`<tr><td><input type="checkbox" style="width:auto" ${sel.has(r.id)?'checked':''} onchange="pick(${r.id},this.checked)"></td>`+cols.map(c=>`<td><input value="${(r[c]||'').replace(/"/g,'&quot;')}" placeholder="—" style="border-color:${r[c]?'transparent':'#f0b8b4'};background:${r[c]?'transparent':'#fff6f5'}" onchange="edit(${r.id},'${c}',this.value)"></td>`).join('')+'</tr>').join('');
+document.getElementById('mergeBtn').disabled=sel.size!==2;document.getElementById('delBtn').disabled=sel.size===0}
+function pick(id,on){on?sel.add(id):sel.delete(id);render()}
+function edit(id,c,v){const r=rows.find(r=>r.id===id);const old=r[c];r[c]=v.trim();log(`${r.n}: ${({n:'name',c:'company',e:'email',p:'phone',k:'country',o:'owner',t:'notes'})[c]} “${old||'empty'}” → “${r[c]||'empty'}”`);toast('Saved');render()}
+function merge(){const [a,b]=[...sel].map(id=>rows.find(r=>r.id===id));if(!confirm(`Merge “${b.n}” (${b.e}) into “${a.n}” (${a.e})? Empty fields are filled from the other record.`))return;
+cols.forEach(c=>{if(!a[c]&&b[c])a[c]=b[c];else if(c==='t'&&b[c]&&a[c]!==b[c])a[c]+=' · '+b[c]});rows=rows.filter(r=>r.id!==b.id);sel.clear();log(`Merged record #${b.id} into #${a.id} (${a.n})`);toast(`Merged into ${a.n}`);render()}
+function del(){if(!confirm(`Delete ${sel.size} record(s)? This cannot be undone.`))return;rows=rows.filter(r=>!sel.has(r.id));log(`Deleted ${sel.size} record(s)`);sel.clear();toast('Deleted');render()}
+render();</script></body></html>

@@ -1,0 +1,30 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Sit Happens Customer Portal — Admin — Users</title><link rel="stylesheet" href="style.css"><style>:root{--brand:#2457d6}</style></head><body>
+<header><b>Sit Happens Customer Portal</b><span>Admin console</span><nav>Directory · <u>Users</u> · Groups · Policies · Audit log</nav></header>
+<main><h1>Users</h1><p class="sub">Search for a user to review sign-in status, unlock accounts and send reset links.</p>
+<div class="card"><div class="row"><input id="q" class="grow" placeholder="Search by name or email" oninput="render()"><select id="f" style="width:170px" onchange="render()"><option value="">All statuses</option><option>Active</option><option>Locked</option><option>Suspended</option></select></div></div>
+<div class="card"><table><thead><tr><th>User</th><th>Email</th><th>Status</th><th>MFA</th><th>Last sign-in</th><th>Failed attempts</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="card"><b>Audit log</b><div id="log" class="log"></div></div></main>
+<div class="modal" id="modal"><div class="card"><h2 id="mName"></h2><div id="mBody"></div></div></div><div class="toast" id="toast"></div>
+<script src="common.js"></script><script>
+const users=[
+{n:'Barnaby Crumb',e:'barnaby.crumb@crumbandsons.example',s:'Locked',m:'SMS',l:'Today 10:31',f:14,why:'Locked automatically after 14 failed sign-in attempts in 3 minutes'},
+{n:'Barnaby Crumble',e:'barnaby.crumble@crumbleanddaughters.example',s:'Active',m:'Authenticator app',l:'Today 09:02',f:0,why:''},
+{n:'Jane Whitfield',e:'jane.whitfield@acme-logistics.com',s:'Locked',m:'Authenticator app',l:'3 days ago',f:6,why:'Locked automatically after 6 failed sign-in attempts'},
+{n:'Jane Whitmore',e:'jane.whitmore@acme-retail.com',s:'Active',m:'SMS',l:'Today 09:14',f:0,why:''},
+{n:'Marcus Oyelaran',e:'m.oyelaran@brightwave.io',s:'Active',m:'Authenticator app',l:'Yesterday',f:1,why:''},
+{n:'Priya Raman',e:'priya.raman@acme-logistics.com',s:'Suspended',m:'None',l:'41 days ago',f:0,why:'Suspended by admin: contract ended'},
+{n:'Tomás Herrera',e:'tomas@helios-energy.com',s:'Locked',m:'Security key',l:'Today 08:02',f:5,why:'Locked automatically after 5 failed sign-in attempts'},
+{n:'Aiko Tanaka',e:'aiko.tanaka@brightwave.io',s:'Active',m:'Authenticator app',l:'Today 11:40',f:0,why:''}];
+const cls={Active:'ok',Locked:'bad',Suspended:'warn'};
+function render(){const q=document.getElementById('q').value.toLowerCase(),f=document.getElementById('f').value;
+document.getElementById('rows').innerHTML=users.map((u,i)=>(!q||(u.n+u.e).toLowerCase().includes(q))&&(!f||u.s===f)?`<tr><td><b>${u.n}</b></td><td>${u.e}</td><td><span class="pill ${cls[u.s]}">${u.s}</span></td><td>${u.m}</td><td>${u.l}</td><td>${u.f}</td><td><button onclick="openUser(${i})">Manage</button></td></tr>`:'').join('')||'<tr><td colspan="7">No users match.</td></tr>'}
+function openUser(i){const u=users[i];document.getElementById('mName').textContent=u.n;
+document.getElementById('mBody').innerHTML=`<p class="sub">${u.e}</p><p>Status: <span class="pill ${cls[u.s]}">${u.s}</span></p>${u.why?`<p class="log">${u.why}</p>`:''}
+<div class="row" style="flex-wrap:wrap"><button class="primary" ${u.s==='Locked'?'':'disabled'} onclick="unlock(${i})">Unlock account</button><button onclick="reset(${i})">Send password reset link</button><button onclick="mfa(${i})">Reset MFA</button><button class="danger" onclick="suspend(${i})">Suspend</button><button class="right" onclick="closeM()">Close</button></div>`;
+document.getElementById('modal').style.display='flex'}
+function closeM(){document.getElementById('modal').style.display='none'}
+function unlock(i){const u=users[i];u.s='Active';u.f=0;u.why='';log(`Unlocked ${u.e}`);toast(`Account unlocked for ${u.e}`);render();openUser(i)}
+function reset(i){const u=users[i];const r=ref('RST');log(`Password reset link sent to ${u.e} (${r})`);toast(`Reset link sent to ${u.e} · ${r}`)}
+function mfa(i){const u=users[i];u.m='None';log(`MFA enrolment reset for ${u.e}`);toast(`MFA reset for ${u.e}`);render();openUser(i)}
+function suspend(i){const u=users[i];u.s='Suspended';u.why='Suspended by admin';log(`Suspended ${u.e}`);toast(`Suspended ${u.e}`);render();openUser(i)}
+render();</script></body></html>
